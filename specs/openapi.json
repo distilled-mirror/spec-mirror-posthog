@@ -26874,7 +26874,7 @@
     "/api/projects/{project_id}/autoresearch/{pipeline_id}/training_runs/{id}/iterations/": {
       "post": {
         "operationId": "autoresearch_training_runs_iterations_create",
-        "description": "Record one iteration of an open training run. Idempotent on iteration_number: re-sending the same number updates that iteration. A new iteration_number is refused once the run's iteration_budget is used. The recipe is validated server-side: feature_sql must be a read-only SELECT from {anchors} keyed on person_id, and model_class must be set. The class allowlist applies only at completion, to a run that uploaded no bundle.",
+        "description": "Record one iteration of an open training run. Idempotent on iteration_number: re-sending the same number updates that iteration. A new iteration_number is refused once the run's iteration_budget is used. The recipe is validated server-side: feature_sql must be a read-only SELECT from {anchors} keyed on person_id, and model_class must be set. The class allowlist applies only at completion, to a run that uploaded no bundle. baseline_of_model marks the one iteration that refits the current champion's recipe on this run's data.",
         "summary": "Record a training iteration",
         "parameters": [
           {
@@ -26943,7 +26943,7 @@
             "description": "The recorded iteration."
           },
           "400": {
-            "description": "Recipe failed validation (feature_sql does not read from {anchors}, model_class missing, a non-object model_params), the run is not running, or its iteration budget is used."
+            "description": "Recipe failed validation (feature_sql does not read from {anchors}, model_class missing, a non-object model_params), the run is not running, its iteration budget is used, or baseline_of_model is not the current champion or another iteration is already the baseline."
           }
         },
         "x-product": [
@@ -45346,6 +45346,147 @@
           },
           "403": {
             "description": "The board is built in or managed from code, so it cannot change here."
+          },
+          "404": {
+            "description": "No live board in this project has this uid, or dashboards v2 is off."
+          }
+        },
+        "x-product": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/dashboard_v2/boards/{uid}/restore/": {
+      "post": {
+        "operationId": "dashboard_v2_boards_restore_create",
+        "description": "Save an earlier version's document as the board's next version. History is never rewritten.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "path",
+            "name": "uid",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The `uid` of the board.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "dashboard_v2"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardRestore"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardRestore"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardRestore"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "dashboard:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The board is built in or managed from code, so it cannot change here."
+          },
+          "404": {
+            "description": "No live board in this project has this uid, or dashboards v2 is off."
+          },
+          "409": {
+            "description": "The board is not at `base_version`. Nothing was saved."
+          }
+        },
+        "x-product": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/dashboard_v2/boards/{uid}/versions/": {
+      "get": {
+        "operationId": "dashboard_v2_boards_versions_list",
+        "description": "List a board's saved versions, newest first. Every save adds one, and the 50 newest are kept.",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer",
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The initial index from which to return the results.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "path",
+            "name": "uid",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The `uid` of the board.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "dashboard_v2"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "dashboard:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedBoardVersionList"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "description": "No live board in this project has this uid, or dashboards v2 is off."
@@ -68303,6 +68444,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventDefinitionRecord"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": []
+      }
+    },
+    "/api/projects/{project_id}/event_definitions/bulk_update_hidden/": {
+      "post": {
+        "operationId": "event_definitions_bulk_update_hidden_create",
+        "description": "Hide or unhide multiple event definitions in one request.\n\nMirrors ``bulk_update_verified``: ``hidden`` lives on the ``EnterpriseEventDefinition``\nextension, so this requires an enterprise license, scopes by project, lazily promotes base\nrows, skips events already in the target state, and logs a \"changed\" activity per event.\nMirrors the single-object semantics: hiding unverifies the event (an event cannot be both\nhidden and verified); unhiding cancels a scheduled delete.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "event_definitions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDefinitionBulkUpdateHiddenRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDefinitionBulkUpdateHiddenRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EventDefinitionBulkUpdateHiddenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "event_definition:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDefinitionBulkUpdateHiddenResponse"
                 }
               }
             },
@@ -137521,7 +137716,7 @@
     "/api/projects/{project_id}/signals/scout/runs/{run_id}/send_message/": {
       "post": {
         "operationId": "signals_scout_send_message",
-        "description": "Ask to message a person or channel through one of the scout config's routes (`output_destinations.messages`). Name the route `key`, never a recipient. Outside a dry run the message must point at a report this run wrote or edited. Nothing is posted during the run: the message is queued and sent when the run ends, and a second call with the same route and `dedupe_key` replaces it. A scout sends at most 5 messages in any 24 hours, and a route and key sent in the last 30 days is refused as a duplicate.",
+        "description": "Ask to message a person or channel through one of the scout config's routes (`output_destinations.messages`). Name the route `key`, never a recipient. Outside a dry run the message must point at a report this run wrote or edited. Nothing is posted during the run: the message is queued and sent when the run ends, and a second call with the same route and `dedupe_key` replaces it. Each scout has its own limit on messages in any 24 hours, set on its config, and a route and key sent in the last 30 days is refused as a duplicate.",
         "summary": "Send a message through an owner-set route",
         "parameters": [
           {
@@ -154722,6 +154917,87 @@
         ]
       }
     },
+    "/api/projects/{project_id}/transactional_email_log/impact_sessions/": {
+      "get": {
+        "operationId": "transactional_email_log_impact_sessions_retrieve",
+        "description": "List the newest sessions with a pageview from a link in one email, the sessions `impact` counts.",
+        "summary": "List the sessions with a pageview from a transactional email",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only sends queued at or after this time. Defaults to 7 days ago. The log keeps sends for 30 days."
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only sends queued before this time. Defaults to now."
+          },
+          {
+            "in": "query",
+            "name": "landed_before",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only sessions whose first pageview from a link in the sends read came before this time. Applied before the 200-session limit."
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "workflow_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The workflow behind the transactional email.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "transactional_email_log"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "hog_flow:read",
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionalEmailImpactSessions"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "The personal API key or OAuth token lacks the `hog_flow:read` or `query:read` scope, or the user has no access to workflows in this project or to querying events."
+          },
+          "404": {
+            "description": "The project has no such workflow, or the user may not view it."
+          }
+        },
+        "x-product": [
+          "messaging"
+        ]
+      }
+    },
     "/api/projects/{project_id}/transactional_email_log/results/": {
       "get": {
         "operationId": "transactional_email_log_results_retrieve",
@@ -157568,6 +157844,55 @@
       }
     },
     "/api/projects/{project_id}/vision/requests/": {
+      "get": {
+        "operationId": "vision_requests_list",
+        "description": "The requests made with one `reference`, newest first, so a caller can find them again by its own id.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "reference",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Only requests made with this `reference`. Returns the newest 20 of the last 30 days at most.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "vision"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "replay_scanner:write",
+              "session_recording:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationRequest"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "replay_vision"
+        ]
+      },
       "post": {
         "operationId": "vision_requests_create",
         "description": "Scan sessions with a saved scanner or an inline question. Poll the returned request for results.",
@@ -194959,6 +195284,14 @@
             "format": "uuid",
             "description": "UUID of the steering suggestion this iteration was spawned from, if any."
           },
+          "baseline_of_model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "UUID of the champion whose unchanged recipe this iteration refits on the run's data, if any."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -202425,6 +202758,24 @@
         "type": "string",
         "description": "* `native` - Native\n* `builtin` - Built-in\n* `iac` - Infrastructure as code"
       },
+      "BoardRestore": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The saved version whose document to restore."
+          },
+          "base_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The `version` this restore is based on. A board at another version answers 409."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "BoardSummary": {
         "type": "object",
         "properties": {
@@ -202527,6 +202878,11 @@
             "additionalProperties": true,
             "description": "The board document, at most 1000000 bytes. `version` is its schema version, currently 2. It is upgraded to the current schema version before it is saved. Tiles are not checked, so a broken tile shows as an error tile, and unknown fields are kept."
           },
+          "message": {
+            "type": "string",
+            "description": "A note on what changed, kept in the history.",
+            "maxLength": 1000
+          },
           "base_version": {
             "type": "integer",
             "minimum": 1,
@@ -202535,6 +202891,37 @@
         },
         "required": [
           "spec"
+        ]
+      },
+      "BoardVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The board's `version` after this save."
+          },
+          "message": {
+            "type": "string",
+            "description": "A note on what the save changed. Often empty."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When this version was saved."
+          },
+          "created_by_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID of the user who saved this version."
+          }
+        },
+        "required": [
+          "created_at",
+          "created_by_id",
+          "message",
+          "version"
         ]
       },
       "BookActivityFirstsQuery": {
@@ -256451,6 +256838,69 @@
           "name"
         ]
       },
+      "EventDefinitionBulkUpdateHiddenItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the event definition whose hidden state changed."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The event's hidden state after the update."
+          }
+        },
+        "required": [
+          "hidden",
+          "id"
+        ]
+      },
+      "EventDefinitionBulkUpdateHiddenRequest": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "List of event definition UUIDs to update.",
+            "maxItems": 500
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Target hidden state to apply to every matched event. `true` hides the events (and unverifies them, since an event cannot be both hidden and verified); `false` unhides them."
+          }
+        },
+        "required": [
+          "hidden",
+          "ids"
+        ]
+      },
+      "EventDefinitionBulkUpdateHiddenResponse": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventDefinitionBulkUpdateHiddenItem"
+            },
+            "description": "Events whose hidden state was changed. Events already in the target state are omitted."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkUpdateTagsUUIDError"
+            },
+            "description": "Events that were skipped (e.g. not found in this project), with a reason each."
+          }
+        },
+        "required": [
+          "skipped",
+          "updated"
+        ]
+      },
       "EventDefinitionBulkUpdateVerifiedItem": {
         "type": "object",
         "properties": {
@@ -277501,6 +277951,14 @@
           "previous": {
             "type": "boolean",
             "description": "Whether the frame is the compared period. Its dates are that period's dates."
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "A Metric tile's number for the whole period, which summing the values can't always give. Null or absent for other displays."
           }
         },
         "required": [
@@ -342557,6 +343015,41 @@
           }
         }
       },
+      "PaginatedBoardVersionList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?offset=400&limit=100"
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?offset=200&limit=100"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardVersion"
+            }
+          }
+        }
+      },
       "PaginatedBriefConfigList": {
         "type": "object",
         "required": [
@@ -364863,6 +365356,15 @@
             "maximum": 20,
             "minimum": 0,
             "description": "Report actions this scout may start per rolling 24 hours, across all its runs. Defaults to 3. Only the person the scout's runs act as can raise it. A project admin can lower it."
+          },
+          "max_messages_per_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 32767,
+            "minimum": 0,
+            "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
           },
           "precheck_query": {
             "type": [
@@ -406585,6 +407087,14 @@
             ],
             "format": "uuid",
             "description": "UUID of the steering suggestion this iteration was spawned from, if any. Set it whenever the iteration acts on a pending suggestion — it links the iteration back to the suggestion for attribution and advances the suggestion to 'acted_on'."
+          },
+          "baseline_of_model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "UUID of the current champion when this iteration refits the champion's recipe, unchanged, on this run's materialization. Completion compares every other iteration with this iteration's holdout_score instead of the champion's stored score. Only the current champion is accepted, and only one iteration per run. Omit it on every other iteration."
           }
         },
         "required": [
@@ -441306,6 +441816,19 @@
             "readOnly": true,
             "description": "Report actions this scout may start per rolling 24 hours, across all its runs. Defaults to 3. Only the person the scout's runs act as can raise it. A project admin can lower it."
           },
+          "max_messages_per_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
+          },
+          "message_cap": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "The message limit this scout's runs apply in any 24 hours: `max_messages_per_day`, or the project default when it is null, capped at the project's ceiling."
+          },
           "lifecycle_locked": {
             "type": "boolean",
             "readOnly": true,
@@ -441482,8 +442005,10 @@
           "last_run_at",
           "lifecycle_locked",
           "managed_by",
+          "max_messages_per_day",
           "max_report_actions_per_day",
           "mcp_gateway_server_ids",
+          "message_cap",
           "model",
           "network_access",
           "output_destinations",
@@ -441584,6 +442109,15 @@
             "maximum": 20,
             "minimum": 0,
             "description": "Report actions this scout may start per rolling 24 hours, across all its runs. Defaults to 3. Only the person the scout's runs act as can raise it. A project admin can lower it."
+          },
+          "max_messages_per_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 32767,
+            "minimum": 0,
+            "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
           },
           "lifecycle_locked": {
             "type": "boolean",
@@ -441763,6 +442297,15 @@
             "maximum": 20,
             "minimum": 0,
             "description": "Report actions this scout may start per rolling 24 hours, across all its runs. Defaults to 3. Only the person the scout's runs act as can raise it. A project admin can lower it."
+          },
+          "max_messages_per_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "maximum": 32767,
+            "minimum": 0,
+            "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
           },
           "lifecycle_locked": {
             "type": "boolean",
@@ -472763,7 +473306,12 @@
           },
           "champion_promoted": {
             "type": "boolean",
-            "description": "Whether this run's best model was promoted to champion (vs kept as challenger)."
+            "description": "Whether this run found a better model and promoted it to champion. False when the run only refreshed the champion or kept it."
+          },
+          "champion_refreshed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether this run made the champion's own recipe, refit on this run's data, the new champion, because no candidate beat it by the promotion margin."
           },
           "champion_model_class": {
             "type": "string",
@@ -473079,7 +473627,14 @@
               "integer",
               "null"
             ],
-            "description": "Sessions with a pageview from a link in this email: the pageview URL carries the ph_workflow_run tag of one of its clicked sends, up to window_days after the period. Reads the newest 10,000 clicked sends at most. Sends that went out while link tagging was off carry no tag. Null when link_tagging_enabled is false, when the user has no access to querying events, or when the count could not be computed."
+            "description": "Sessions with a pageview from a link in this email: the pageview URL carries the ph_workflow_run tag of one of its clicked sends, up to window_days after the period. Reads the newest 10,000 clicked sends at most, see sessions_capped_at. Sends that went out while link tagging was off carry no tag. Null when link_tagging_enabled is false, when the user has no access to querying events, or when the count could not be computed."
+          },
+          "sessions_capped_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Set when the period has more clicked sends than sessions reads: sessions then counts only the newest this many clicked sends. Null when sessions covers every clicked send, or when sessions is null."
           },
           "link_tagging_enabled": {
             "type": "boolean",
@@ -473096,9 +473651,53 @@
           "opened",
           "sent",
           "sessions",
+          "sessions_capped_at",
           "untracked",
           "window_days",
           "without_click"
+        ]
+      },
+      "TransactionalEmailImpactSession": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "The session ID, the same one session recordings use."
+          },
+          "message_id": {
+            "type": "string",
+            "description": "The send in the ph_workflow_run tag of the session's earliest pageview from the sends read."
+          },
+          "first_pageview_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The session's earliest pageview from a link in the sends read."
+          }
+        },
+        "required": [
+          "first_pageview_at",
+          "message_id",
+          "session_id"
+        ]
+      },
+      "TransactionalEmailImpactSessions": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionalEmailImpactSession"
+            },
+            "description": "Sessions with a pageview whose URL carries the ph_workflow_run tag of a clicked send read, up to 7 days after the period, newest first pageview first, 200 at most. Empty while link tagging is off, when `impact` returns no session count."
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "True when sessions may be left out: there are more than 200, or only the newest clicked sends were read, because they reach 10,000 or more than one query holds."
+          }
+        },
+        "required": [
+          "has_more",
+          "sessions"
         ]
       },
       "TransactionalEmailLogDetail": {
