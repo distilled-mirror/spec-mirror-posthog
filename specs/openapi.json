@@ -136007,6 +136007,148 @@
         ]
       }
     },
+    "/api/projects/{project_id}/signals/scout/messages/": {
+      "get": {
+        "operationId": "signals_scout_messages_list",
+        "description": "Return the messages this project's scouts asked to send through their routes, newest first, including dry runs and dropped messages, each with its Slack deliveries. Filter by `skill_name`, `route`, `status`, `run_id`, `report_id`, a half-open `date_from` / `date_to` window on `created_at`, or `text` in the title or body. Pass `date_to` (the `created_at` of the oldest message seen) to walk past the cap. Results capped at 200.",
+        "summary": "List scout messages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO-8601 inclusive lower bound on `created_at`. Omit to skip the lower bound."
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO-8601 exclusive upper bound on `created_at`. Pass the `created_at` of the oldest message from the prior page to walk back past the result cap."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1
+            },
+            "description": "Max messages to return (default 50, hard cap 200)."
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "report_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Return only the messages about this report."
+          },
+          {
+            "in": "query",
+            "name": "route",
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "description": "Return only the messages on this route key, from the scout config's `output_destinations.messages`."
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Return only the messages of this scout run."
+          },
+          {
+            "in": "query",
+            "name": "skill_name",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Return only the messages of this scout, by its skill name."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "queued",
+                "sent",
+                "dry_run",
+                "dropped"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Return only the messages with this status. `queued`: waiting for its run to end. `sent`: posted. `dry_run`: recorded by a scout with `emit` off and never posted. `dropped`: not sent; see `drop_reason`.\n\n* `queued` - Queued\n* `sent` - Sent\n* `dry_run` - Dry run\n* `dropped` - Dropped"
+          },
+          {
+            "in": "query",
+            "name": "text",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Return only the messages whose title or body contains this text, case-insensitively. Refused with a 403 when the caller cannot read inbox reports."
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "signal_scout:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "signal_scout:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScoutMessage"
+                  }
+                }
+              }
+            },
+            "description": "Matching messages newest-first."
+          },
+          "403": {
+            "description": "`text` was passed by a caller who cannot read inbox reports."
+          },
+          "404": {
+            "description": "Scout messaging is off for this project."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
     "/api/projects/{project_id}/signals/scout/metadata/current/": {
       "get": {
         "operationId": "signals_scout_metadata_get",
@@ -136635,9 +136777,18 @@
     "/api/projects/{project_id}/signals/scout/runs/": {
       "get": {
         "operationId": "signals_scout_runs_list",
-        "description": "Return the most recent `SignalScoutRun` summaries for this project, newest first. Used by the headless scout to dedupe against work other runs already covered. ILIKE matches on `summary`. `date_from` / `date_to` are a half-open window on `created_at` (`>= date_from`, `< date_to`); pass `date_to` on subsequent calls to walk past the 100-row cap. Pass `emitted=true` to see only runs that surfaced at least one finding. Pass `skill_name` (optionally with `skill_version`) to scope to a single scout, or `exclude_skill_name` to leave one scout's runs out before `limit` applies. Results capped at 100.",
+        "description": "Return the most recent `SignalScoutRun` summaries for this project, newest first. Used by the headless scout to dedupe against work other runs already covered. ILIKE matches on `summary`. `date_from` / `date_to` are a half-open window on `created_at` (`>= date_from`, `< date_to`); pass `date_to` and `before_id` (the oldest run's `created_at` and `run_id`) on subsequent calls to walk past the 100-row cap. Pass `emitted=true` to see only runs that surfaced a finding or authored or edited a report, `touched_report=true` for only runs that authored or edited a report, and `status` for one run state. Pass `skill_name` (optionally with `skill_version`) to scope to a single scout, or `exclude_skill_name` to leave one scout's runs out before `limit` applies. Results capped at 100.",
         "summary": "Search recent agent runs",
         "parameters": [
+          {
+            "in": "query",
+            "name": "before_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The `run_id` of the oldest run from the prior page. Requires `date_to`. With it, runs created at exactly `date_to` are kept when their id sorts below this one, so runs that share a timestamp at a page boundary are not skipped."
+          },
           {
             "in": "query",
             "name": "date_from",
@@ -136654,7 +136805,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "ISO-8601 exclusive upper bound on `created_at`. Pass to walk back past the result cap on subsequent calls (cursor-style: set to the `created_at` of the oldest run from the prior page)."
+            "description": "ISO-8601 exclusive upper bound on `created_at`. Pass to walk back past the result cap on subsequent calls (cursor-style: set to the `created_at` of the oldest run from the prior page, and `before_id` to its `run_id`)."
           },
           {
             "in": "query",
@@ -136665,7 +136816,7 @@
                 "null"
               ]
             },
-            "description": "Filter by emit outcome. `true` returns only runs that emitted at least one finding (`emitted_count > 0`); `false` returns only runs that emitted nothing. Omit for both."
+            "description": "Filter by output. `true` returns only runs that emitted at least one finding, authored a report, or edited a report; `false` returns only runs that did none of those. Omit for both."
           },
           {
             "in": "query",
@@ -136709,12 +136860,38 @@
           },
           {
             "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "completed",
+                "failed",
+                "running",
+                "queued"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Keep runs in one state: `completed`, `failed` (failed or cancelled), `running`, or `queued` (queued or not started). Omit for every state.\n\n* `completed` - Completed\n* `failed` - Failed or cancelled\n* `running` - Running\n* `queued` - Queued or not started"
+          },
+          {
+            "in": "query",
             "name": "text",
             "schema": {
               "type": "string",
               "minLength": 1
             },
             "description": "Case-insensitive substring match on the scout's end-of-run `summary`. Omit to skip the filter."
+          },
+          {
+            "in": "query",
+            "name": "touched_report",
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "description": "`true` returns only runs that authored or edited an inbox report; `false` returns only runs that did neither. Omit for both."
           }
         ],
         "tags": [
@@ -138060,7 +138237,7 @@
     "/api/projects/{project_id}/signals/scout/runs/recent-per-scout/": {
       "get": {
         "operationId": "signals_scout_runs_recent_per_scout",
-        "description": "Return the most recent `per_scout_limit` runs of *every* configured scout on the project (default 25), newest-first across the fleet. The per-scout probe is the point: a fleet-wide time window has to serve hourly and weekly scouts from one result cap, so the busy scouts crowd out the sparse ones and a scout's visible history shrinks as the rest of the fleet gets busier. Probing each `skill_name` gives every scout the same depth of history whatever its schedule, and bounds the response at scouts x `per_scout_limit` rather than at the fleet's run rate. Only scouts that still have a config are covered, so runs left behind by a deleted or renamed scout are excluded. Runs older than the staleness guard are excluded too, so a scout that stopped running reads as stale instead of healthy — `max_age_days` (default 30) is that guard's floor, which each scout's own cadence extends. Use `list` instead when you want a literal time window or a text/emitted filter. Pass `skill_name` to probe one scout only. Strictly team-scoped.",
+        "description": "Return the most recent `per_scout_limit` runs of *every* configured scout on the project (default 100), newest-first across the fleet. The per-scout probe is the point: a fleet-wide time window has to serve hourly and weekly scouts from one result cap, so the busy scouts crowd out the sparse ones and a scout's visible history shrinks as the rest of the fleet gets busier. Probing each `skill_name` gives every scout the same depth of history whatever its schedule, and bounds the response at scouts x `per_scout_limit` rather than at the fleet's run rate. Only scouts that still have a config are covered, so runs left behind by a deleted or renamed scout are excluded. Runs older than the staleness guard are excluded too, so a scout that stopped running reads as stale instead of healthy — `max_age_days` (default 30) is that guard's floor, which each scout's own cadence extends. Use `list` instead when you want a literal time window or a text/emitted filter. Pass `skill_name` to probe one scout only. Strictly team-scoped.",
         "summary": "List each scout's most recent runs",
         "parameters": [
           {
@@ -138081,7 +138258,7 @@
               "maximum": 100,
               "minimum": 1
             },
-            "description": "How many of each scout's most recent runs to return (default 25, hard cap 100). The count is per scout, so a scout's history depth does not depend on how often the rest of the fleet runs."
+            "description": "How many of each scout's most recent runs to return (default 100, hard cap 100). The count is per scout, so a scout's history depth does not depend on how often the rest of the fleet runs."
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
@@ -192367,7 +192544,7 @@
           },
           "watched_insights": {
             "type": "integer",
-            "description": "Active insights that scoring checks: saved trends insights that a person viewed, that sit on a dashboard someone opened, or that were edited in the active window (90 days by default), or that have an enabled alert or subscription."
+            "description": "Active insights that scoring checks: saved trends insights that a person viewed, that sit on a dashboard someone opened, or that were edited in the active window (90 days by default), or that have an enabled alert or subscription. The count can be up to 5 minutes old."
           },
           "insights_scored_in_range": {
             "type": "integer",
@@ -428988,6 +429165,158 @@
           "slug"
         ]
       },
+      "ScoutMessage": {
+        "type": "object",
+        "description": "A `SignalScoutMessage` with its deliveries, as `scout-messages-list` returns it.",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the message."
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the scout run that asked to send it."
+          },
+          "skill_name": {
+            "type": "string",
+            "description": "Skill name of the scout that asked to send it."
+          },
+          "report_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Id of the report the message is about. Null on a dry run, which writes no report."
+          },
+          "route": {
+            "type": "string",
+            "description": "Key of the route the message was sent on."
+          },
+          "dedupe_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The scout's stable id for the subject of the message. Null when the caller cannot read inbox reports, since the scout writes it and it can name the report's subject."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plain-text title. Null when the caller cannot read inbox reports, since it describes a report."
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Markdown body. Null when the caller cannot read inbox reports, since it describes a report."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SignalScoutMessageStatusEnum"
+              }
+            ],
+            "description": "`queued`: waiting for its run to end. `sent`: posted. `dry_run`: recorded by a scout with `emit` off and never posted. `dropped`: not sent; see `drop_reason`.\n\n* `queued` - Queued\n* `sent` - Sent\n* `dry_run` - Dry run\n* `dropped` - Dropped"
+          },
+          "drop_reason": {
+            "description": "Why a `dropped` message was not sent. `flag_off`: messaging was turned off. `emit_off`: the owner turned `emit` off after it was queued. `route_removed`: the route is gone. `report_missing` / `report_hidden`: the report is gone or not shown in the inbox. `no_slack_integration`: the Slack integration is gone. `duplicate`: another run sent the same route and key. `expired`: left queued too long. `over_cap`: the scout's cap was spent at send time. Null otherwise.\n\n* `flag_off` - Feature off\n* `emit_off` - Emit off\n* `route_removed` - Route removed\n* `report_missing` - Report missing\n* `report_hidden` - Report hidden\n* `no_slack_integration` - No Slack integration\n* `duplicate` - Duplicate\n* `expired` - Expired\n* `over_cap` - Over cap",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SignalScoutMessageDropReasonEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the scout asked to send the message."
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the message was sent. Null unless `sent`."
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoutMessageDelivery"
+            },
+            "description": "One entry per Slack recipient of a sent message. Empty for any other status."
+          }
+        },
+        "required": [
+          "body",
+          "created_at",
+          "dedupe_key",
+          "deliveries",
+          "drop_reason",
+          "message_id",
+          "report_id",
+          "route",
+          "run_id",
+          "sent_at",
+          "skill_name",
+          "status",
+          "title"
+        ]
+      },
+      "ScoutMessageDelivery": {
+        "type": "object",
+        "description": "One Slack recipient of a sent scout message.",
+        "properties": {
+          "target_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SignalScoutMessageDeliveryTargetTypeEnum"
+              }
+            ],
+            "description": "`slack_dm` for a direct message to a member, `slack_channel` for a channel post.\n\n* `slack_dm` - Slack direct message\n* `slack_channel` - Slack channel"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The Slack member or channel id the message was sent to."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnnouncementDeliveryStatusEnum"
+              }
+            ],
+            "description": "`pending`: waiting for the delivery task. `sent`: posted. `failed`: the post failed for good.\n\n* `pending` - Pending\n* `sent` - Sent\n* `failed` - Failed"
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the post failed, for example a Slack error code. Null unless `failed`."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the delivery last changed status."
+          }
+        },
+        "required": [
+          "error_code",
+          "status",
+          "target_id",
+          "target_type",
+          "updated_at"
+        ]
+      },
       "ScoutMetadata": {
         "type": "object",
         "description": "Team-scoped scout metadata for the inbox / Code-app UIs: enrollment, the alpha banner, and\nthe enforced limits. Sourced from the `signals-scout` flag payload so the banner and caps can\nchange without a deploy to either app.",
@@ -441829,6 +442158,16 @@
             "readOnly": true,
             "description": "The message limit this scout's runs apply in any 24 hours: `max_messages_per_day`, or the project default when it is null, capped at the project's ceiling."
           },
+          "message_cap_default": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "The project default message limit, which applies while `max_messages_per_day` is null."
+          },
+          "message_cap_ceiling": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "The highest `max_messages_per_day` this project allows."
+          },
           "lifecycle_locked": {
             "type": "boolean",
             "readOnly": true,
@@ -442009,6 +442348,8 @@
           "max_report_actions_per_day",
           "mcp_gateway_server_ids",
           "message_cap",
+          "message_cap_ceiling",
+          "message_cap_default",
           "model",
           "network_access",
           "output_destinations",
@@ -442583,6 +442924,21 @@
         "type": "string",
         "description": "* `slack_dm` - Slack direct message\n* `slack_channel` - Slack channel"
       },
+      "SignalScoutMessageDropReasonEnum": {
+        "enum": [
+          "flag_off",
+          "emit_off",
+          "route_removed",
+          "report_missing",
+          "report_hidden",
+          "no_slack_integration",
+          "duplicate",
+          "expired",
+          "over_cap"
+        ],
+        "type": "string",
+        "description": "* `flag_off` - Feature off\n* `emit_off` - Emit off\n* `route_removed` - Route removed\n* `report_missing` - Report missing\n* `report_hidden` - Report hidden\n* `no_slack_integration` - No Slack integration\n* `duplicate` - Duplicate\n* `expired` - Expired\n* `over_cap` - Over cap"
+      },
       "SignalScoutMessageRoute": {
         "type": "object",
         "properties": {
@@ -442611,6 +442967,16 @@
           "to",
           "when"
         ]
+      },
+      "SignalScoutMessageStatusEnum": {
+        "enum": [
+          "queued",
+          "sent",
+          "dry_run",
+          "dropped"
+        ],
+        "type": "string",
+        "description": "* `queued` - Queued\n* `sent` - Sent\n* `dry_run` - Dry run\n* `dropped` - Dropped"
       },
       "SignalScoutMessageTarget": {
         "type": "object",
@@ -442946,6 +443312,12 @@
             },
             "description": "The `SignalReport` ids this run mutated via the `edit_report` channel (rewrote title/summary and/or appended a note), deduped. Distinct from `emitted_report_ids`: edit can target any inbox report, so these are generally not reports the run authored. Empty for runs that edited no report."
           },
+          "sent_message_count": {
+            "type": "integer",
+            "readOnly": true,
+            "default": 0,
+            "description": "Messages this run sent through its scout's message routes. Queued, dry-run and dropped messages are not counted."
+          },
           "metadata": {
             "type": "object",
             "properties": {
@@ -443063,6 +443435,7 @@
           "emitted_report_ids",
           "metadata",
           "run_id",
+          "sent_message_count",
           "skill_name",
           "skill_version",
           "started_at",
@@ -443188,6 +443561,12 @@
             },
             "description": "The `SignalReport` ids this run mutated via the `edit_report` channel (rewrote title/summary and/or appended a note), deduped. Distinct from `emitted_report_ids`: edit can target any inbox report, so these are generally not reports the run authored. Empty for runs that edited no report."
           },
+          "sent_message_count": {
+            "type": "integer",
+            "readOnly": true,
+            "default": 0,
+            "description": "Messages this run sent through its scout's message routes. Queued, dry-run and dropped messages are not counted."
+          },
           "metadata": {
             "type": "object",
             "properties": {
@@ -443305,6 +443684,7 @@
           "emitted_report_ids",
           "metadata",
           "run_id",
+          "sent_message_count",
           "skill_name",
           "skill_version",
           "started_at",
@@ -485885,6 +486265,19 @@
             "default": null,
             "description": "Serve web overview and stats table queries from the dimensional precompute tables when they hold ready data for the whole date range. Falls back to the normal path otherwise.",
             "title": "Usedimensionaltables"
+          },
+          "useDimensionalTopKPaths": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Serve the Page, Entry page and Exit page breakdowns from the dimensional tables by first picking the paths with the most views, then computing the metrics for those paths only. Unset, a per-project flag decides.",
+            "title": "Usedimensionaltopkpaths"
           }
         },
         "title": "WebAnalyticsQueryModifiers",
