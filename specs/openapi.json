@@ -75790,7 +75790,7 @@
     "/api/projects/{project_id}/experiments/{id}/health/": {
       "get": {
         "operationId": "experiments_health_retrieve",
-        "description": "Health check findings for this experiment: problems in its configuration and its feature flag\nthat keep it from producing trustworthy results, each with a fix. `checks` gives the result of\neach check, so a check that found no problem can be told from one that did not apply or could\nnot read an input.\n\nEach check's `as_of` is the end of the data it read. `metric_calculation_failed` and\n`metric_all_zero` read the latest calculation. `early_significance` and `result_ready` read\nthe primary metric's current result, and `split_changed_mid_run` reads the people that this\nresult counts when the split changed. The `as_of` of these checks can be a day or more before\nthe request when the results are out of date. A check that reads the flag's calls by release\ncondition reads a scan that is cached for up to a day. A check that reads only settings gives\nthe time of the request. A check here or in the exposure query whose `as_of` is earlier than\n`stale_before` is out of date.\n\nThe checks here read the experiment, its flag, its linked metrics, the project's event and\nproperty definitions, the cohorts of the exposure criteria, and the changes of the flag's\nvariant split since launch. The checks that read exposure counts come with the\nexposure query. The split-change check compares the split changes with the exposures only\nfor exposure criteria that name an event without property filters. When the split changed\nafter launch and the criteria have filters or an action, or an API key lacks `query:read`,\nit returns an info finding with the subcode `not_checked` and the cause in\n`reason`. A caller who can't view the linked flag's history (viewer access to the\nflag and, with an API key, `activity_log:read`) gets that finding for every running\nexperiment, because the changes are not read. A finding that tells the reader to\nmove the start date offers `move_start_date`, and `evidence.suggested_start_date` holds that\ndate in UTC: set the experiment's `start_date` to it. When one variant was set to 100% of the\nsplit, the finding offers `end_experiment` instead.\n\nTwo checks read whether the project received an event from its event definitions: a\ndefinition without `last_seen_at`, such as one Wizard wrote for a planned event, counts as\nnot received. A name whose definition was deleted since launch, or in the last day for a\ndraft, is not checked, because ingestion writes the definition again only when the event\narrives. No missing definition is checked when ingestion saw none of the experiment's events\nin the last day, because ingestion can be set to skip a team. `metric_event_not_ingested`\nnames each metric that\nreads an event the project never received, in the `evidence` keys `metric_N`,\n`metric_N_role` and `metric_N_events`. `exposure_criteria_cannot_match` reports a custom\nexposure event the project never received (`exposure_event_not_ingested`), a\n`$feature_flag` filter on the flag call events that requires another flag\n(`filter_on_another_flag`), and a filter on an event or person property that the project has\nno definition of, with an operator that a missing property fails\n(`filter_on_property_not_ingested`, the keys in `evidence.properties`). A property whose\ndefinition was ever deleted is not checked, and neither is an event property filter on an\naction or on `$groupidentify`, whose properties ingestion keeps no definitions of. An event\nor property not received is info before launch, in the first 24 hours after launch, and when\nonly secondary metrics read it, and a warning otherwise. `filter_on_another_flag` is a\nwarning in every state, `filter_on_property_not_ingested` also reports after the end, and\nthe other findings stop at the end.\n\n`exposure_filters` reads the cohort filters of the exposure criteria and of the activation,\nnot the test account filters. `exposure_filter_on_dynamic_cohort` is a warning in every\nstate: the results use the members of a dynamic cohort at the calculation, not at exposure.\nIts subcode is `cohort_forces_variant` when a release condition of the flag that matches the\ncohort's members gives one variant, `cohort_in_release_conditions` when the release\nconditions match its members otherwise, and `evidence.cohort_ids` names the cohorts. Both\nsubcodes need the exposure criteria to keep the members too, not to leave them out.\n\n`metric_cannot_compile` builds and compiles the query of each metric without running it, as\nthe caller, so a metric that every calculation fails on shows before launch. A metric that\nreads a warehouse table or view the caller may not query is not checked for them. The finding\nnames each failing metric in the `evidence` keys `metric_N`, `metric_N_role`, `metric_N_error`\n(the error class, which is also the subcode of the first metric) and `metric_N_message` (the\ncompiler's message). It is a warning when a primary metric fails, also after the end, because\nthe calculation after the fix reads the events up to the end. It is info otherwise. A failure\ninside ClickHouse, such as a type that the data holds, isn't found. A failing metric compiles\nagain on every request. A metric that compiles is cached per caller for a day, so a cohort or\ntable that is deleted after a compile can take up to a day to show.\n\n`metric_calculation_failed` reports each metric whose latest calculation failed, from the\nlatest finished calculation that the results page shows. It leaves out a metric that\n`metric_cannot_compile` reports. The subcode is the kind of the first failure: `busy`,\n`query_limit` (the query reached the read, memory, time or length limit), `settings` (a setting of\nthe metric or the experiment), `not_enough_data`, `experiment_too_old` (the experiment\nstarted too long ago to calculate again) or `unexpected_error`. Each metric is in the\n`evidence` keys `metric_N`, `metric_N_role`, `metric_N_failure` (the kind), `metric_N_error`\n(the limit, or the family of a setting) and `metric_N_message` (only a message that PostHog\nwrote for users), and `calculated_at` is when the calculation finished. It is a\nwarning when a primary metric fails for a kind that a change fixes (`query_limit`,\n`settings`, `experiment_too_old`), also after the end, because the calculation after the fix\nreads the events up to the end. It is info otherwise. When the first failure reached the\nread, memory or time limit, `reason` names the cause that the calculation shows: `metric`\nwhen another metric of the same calculation completed the same read of the exposures, or\n`exposure_criteria` when every metric reached a limit and an exposure or test account filter\nmakes each query read all the properties of an event, person or group. `evidence.properties`\nthen names the filters. A query that read precomputed exposures doesn't apply those filters,\nso it can't get `exposure_criteria`. It is null otherwise.\n\n`metric_all_zero` reports a metric that reads zero in every variant, from the same latest\nfinished calculation, so the results page shows \"Not enough data yet\" at any sample size.\nEach side of a ratio that is zero in every variant counts on its own. It reads the stored\nresult and the project's event definitions, and no events. A primary metric needs 1,000\nexposures in the result and 72 hours of data, because most zeros before that are outcomes\nthat take time. A retention metric counts those hours from the start of its retention\nwindow. The subcode is the cause of the first metric: `blank_event` (an event with an empty\nname), `event_stopped` (the project last received the event before launch, while ingestion\nstill records the project), `outlier_bound` (an upper outlier bound that is 0 while some\nexposures have a value) or null when none shows a cause. `blank_event` and `outlier_bound`\nalso report a secondary metric, and need only 100 exposures and 12 hours of data, because\nthey read 0 at any traffic. A bound on the largest value of the exposures can't be 0 while\none has a value, so it is no cause. Neither is a bound on a metric with breakdowns, which\ngets one bound per breakdown group. Until the end, the check leaves out a metric that uses an\nevent `metric_event_not_ingested` reports. Each metric, or side of a ratio, is in the\n`evidence` keys `metric_N`, `metric_N_role`, `metric_N_side`, `metric_N_exposures` and\n`metric_N_cause`. It is a warning for a primary metric. After the end it stays a warning only\nfor a cause that a setting fixes, because the calculation after the fix reads the events up\nto the end. It is info otherwise.\n\n`metric_uses_feature_flag_called` names each metric that reads `$feature_flag_called`\nevents, in the `evidence` keys `metric_N` and `metric_N_role`. PostHog is reducing how long\nit keeps these events, so the fix is to read `$experiment_exposure` instead. It is a warning\nwhen a primary metric reads them and info otherwise. It runs only on PostHog Cloud, and not\nafter the end or on an archived experiment. A metric that matches the event through an\naction step isn't found.\n\nA launched experiment that has not ended gets the info `stale_experiment` more than 60 days\nafter its start date, when the daily calculation leaves it out, with `days_running` from the\nstart date in `evidence`.\nIt offers `freeze_exposure` next to `end_experiment` when the experiment can freeze exposure.\n\nThe severity of the `some_conditions_pinned` finding follows the largest share that the\nusers of the pinned release conditions make up among the users who got one variant from\nthe flag, in the last 7 days, or since launch or the flag's last save if later. It reads\nthe flag's calls that name the matched condition, not the experiment's exposure criteria.\nWhen the experiment applies the filter for internal and test users, the counts leave out the\ncalls that the filter excludes, so pinned users that the filter excludes add nothing. The\nseverity is info up to 5%, warning above, and no finding under 1% when at least half of the calls\nthat returned a variant name a condition. The finding is info when the share is unknown,\nand `reason` says why: `not_measured` (for example an API key without\n`query:read`, or a caller denied a flag call property), `too_few_people` (under 100), or\n`evaluated_outside_flag_service` (most calls come from local evaluation, a bootstrap or\nthe caller's own assignment). A pin to a variant with 0% in the split adds an info,\nbecause that variant's results show only the pinned users, unless the experiment\nexcludes the variant from the analysis.\n\nTwo findings say that the variants are assigned outside PostHog, as info. A running\nexperiment whose flag has a 0% rollout gets `assigned_outside_flag_service` instead of\n`running_but_no_rollout` when 10 or more people got a variant from flag calls without a\nflag version that are no local evaluation, from an hour after the window starts. The\ncount leaves out the calls that the filter for internal and test users excludes, when the\nexperiment applies it. When\nevery condition that includes users pins the variant whose key one property holds,\n`assigned_by_property` replaces `all_conditions_pinned`. When none of them includes\neveryone, so that every other user gets no variant, `closed_to_matched_users` replaces it,\nas a warning. A condition without filters, or with only filters that leave users out,\nincludes everyone.\n\nA draft whose flag has no recorded call gets the info `new_flag_no_traffic`. The record\nis the flag's `last_called_at`, which a periodic task updates, so it trails a call. The\ncheck reports `not_checked` when the organization's flag calls skip the events table,\nand when the project has no active flag, because the web SDK then requests no flags.\n\nA running experiment whose flag is disabled gets `paused_from_experiment`, as info, when\nits latest pause or resume since launch is a pause of the experiment. Otherwise it gets\n`running_but_flag_disabled`, as a warning. A caller who can't view the linked flag's\nhistory gets the warning, because the pause is not read. A draft whose flag is already\nactive with multiple variants gets `not_started_but_multiple_variants_rolled_out` as info.\nAn ended experiment whose flag is still active with multiple variants gets no finding when\nanother experiment on the flag is running or launched after the end. Otherwise it gets\n`ended_flag_shared_with_draft` as info when a draft experiment uses the flag,\n`ended_but_multiple_variants_rolled_out` as a warning when the flag's `last_called_at` is\nafter the end and within the last 3 days, and `ended_flag_not_called` as info when it is\nnot, from 3 days and an hour after the end, because `last_called_at` trails a call. Until\nthen without such a call, or when the organization's flag calls can't be read, it gets\n`ended_flag_calls_unknown` as info.\n\nA running experiment whose first primary metric is a funnel gets the info\n`early_significance` (subcode `below_detectable_effect`) when a significant variant's\ndifference is smaller than the smallest difference its sample can detect, while that\nsample is below the one the running time estimate plans for the minimum detectable\neffect. It reads the metric's current stored result, the one the results page shows\nafter its last calculation, and the running time calculator's formula.\n\nA running experiment gets the info `result_ready` when its first primary metric has an\nanswer, with `end_experiment`. Subcode `stayed_significant`: every stored result for 3 days\nor more shows a variant as significant, named in `evidence` with `significant_since` and\n`days_significant`. The results count from the earliest result in that unbroken run up to\nthe current one, both daily points and recalculations, so an edit of the metric starts\nover. Subcode `target_reached_not_significant`: the current result counts at least the\nsample that the running time estimate plans for, and shows every variant as not\nsignificant. Neither fires while `early_significance` reports the experiment.\n\nA running experiment with `only_count_matured_users` on gets the info\n`metrics_not_matured` while it is younger than the conversion or retention window of\nevery primary metric, because no user can count for those metrics until a window passes.\n\nWith `at_launch=true`, a draft is checked as it will be when its launch succeeds: a check\nthat runs only after launch, such as `no_metric`, also runs as if the experiment launched\nnow. A check that needs exposures, a calculation or a flag change keeps the reason\n\"Runs after launch\".",
+        "description": "Health check findings for this experiment: problems in its configuration and its feature flag\nthat keep it from producing trustworthy results, each with a fix. `checks` gives the result of\neach check, so a check that found no problem can be told from one that did not apply or could\nnot read an input.\n\nEach check's `as_of` is the end of the data it read. `metric_calculation_failed` and\n`metric_all_zero` read the latest calculation. `early_significance`, `pre_exposure_difference`\nand `result_ready` read the primary metric's current result, and `split_changed_mid_run` reads the people that this\nresult counts when the split changed. The `as_of` of these checks can be a day or more before\nthe request when the results are out of date. A check that reads the flag's calls by release\ncondition reads a scan that is cached for up to a day. A check that reads only settings gives\nthe time of the request. A check here or in the exposure query whose `as_of` is earlier than\n`stale_before` is out of date.\n\nThe checks here read the experiment, its flag, its linked metrics, the project's event and\nproperty definitions, the cohorts of the exposure criteria, and the changes of the flag's\nvariant split since launch. The checks that read exposure counts come with the\nexposure query. The split-change check compares the split changes with the exposures only\nfor exposure criteria that name an event without property filters. When the split changed\nafter launch and the criteria have filters or an action, or an API key lacks `query:read`,\nit returns an info finding with the subcode `not_checked` and the cause in\n`reason`. A caller who can't view the linked flag's history (viewer access to the\nflag and, with an API key, `activity_log:read`) gets that finding for every running\nexperiment, because the changes are not read. A finding that tells the reader to\nmove the start date offers `move_start_date`, and `evidence.suggested_start_date` holds that\ndate in UTC: set the experiment's `start_date` to it. When one variant was set to 100% of the\nsplit, the finding offers `end_experiment` instead.\n\nTwo checks read whether the project received an event from its event definitions: a\ndefinition without `last_seen_at`, such as one Wizard wrote for a planned event, counts as\nnot received. A name whose definition was deleted since launch, or in the last day for a\ndraft, is not checked, because ingestion writes the definition again only when the event\narrives. No missing definition is checked when ingestion saw none of the experiment's events\nin the last day, because ingestion can be set to skip a team. `metric_event_not_ingested`\nnames each metric that\nreads an event the project never received, in the `evidence` keys `metric_N`,\n`metric_N_role` and `metric_N_events`. `exposure_criteria_cannot_match` reports a custom\nexposure event the project never received (`exposure_event_not_ingested`), a\n`$feature_flag` filter on the flag call events that requires another flag\n(`filter_on_another_flag`), and a filter on an event or person property that the project has\nno definition of, with an operator that a missing property fails\n(`filter_on_property_not_ingested`, the keys in `evidence.properties`). A property whose\ndefinition was ever deleted is not checked, and neither is an event property filter on an\naction or on `$groupidentify`, whose properties ingestion keeps no definitions of. An event\nor property not received is info before launch, in the first 24 hours after launch, and when\nonly secondary metrics read it, and a warning otherwise. `filter_on_another_flag` is a\nwarning in every state, `filter_on_property_not_ingested` also reports after the end, and\nthe other findings stop at the end.\n\n`exposure_filters` reads the cohort filters of the exposure criteria and of the activation,\nnot the test account filters. `exposure_filter_on_dynamic_cohort` is a warning in every\nstate: the results use the members of a dynamic cohort at the calculation, not at exposure.\nIts subcode is `cohort_forces_variant` when a release condition of the flag that matches the\ncohort's members gives one variant, `cohort_in_release_conditions` when the release\nconditions match its members otherwise, and `evidence.cohort_ids` names the cohorts. Both\nsubcodes need the exposure criteria to keep the members too, not to leave them out.\n\n`metric_cannot_compile` builds and compiles the query of each metric without running it, as\nthe caller, so a metric that every calculation fails on shows before launch. A metric that\nreads a warehouse table or view the caller may not query is not checked for them. The finding\nnames each failing metric in the `evidence` keys `metric_N`, `metric_N_role`, `metric_N_error`\n(the error class, which is also the subcode of the first metric) and `metric_N_message` (the\ncompiler's message). It is a warning when a primary metric fails, also after the end, because\nthe calculation after the fix reads the events up to the end. It is info otherwise. A failure\ninside ClickHouse, such as a type that the data holds, isn't found. A failing metric compiles\nagain on every request. A metric that compiles is cached per caller for a day, so a cohort or\ntable that is deleted after a compile can take up to a day to show.\n\n`metric_calculation_failed` reports each metric whose latest calculation failed, from the\nlatest finished calculation that the results page shows. It leaves out a metric that\n`metric_cannot_compile` reports. The subcode is the kind of the first failure: `busy`,\n`query_limit` (the query reached the read, memory, time or length limit), `settings` (a setting of\nthe metric or the experiment), `not_enough_data`, `experiment_too_old` (the experiment\nstarted too long ago to calculate again) or `unexpected_error`. Each metric is in the\n`evidence` keys `metric_N`, `metric_N_role`, `metric_N_failure` (the kind), `metric_N_error`\n(the limit, or the family of a setting) and `metric_N_message` (only a message that PostHog\nwrote for users), and `calculated_at` is when the calculation finished. It is a\nwarning when a primary metric fails for a kind that a change fixes (`query_limit`,\n`settings`, `experiment_too_old`), also after the end, because the calculation after the fix\nreads the events up to the end. It is info otherwise. When the first failure reached the\nread, memory or time limit, `reason` names the cause that the calculation shows: `metric`\nwhen another metric of the same calculation completed the same read of the exposures, or\n`exposure_criteria` when every metric reached a limit and an exposure or test account filter\nmakes each query read all the properties of an event, person or group. `evidence.properties`\nthen names the filters. A query that read precomputed exposures doesn't apply those filters,\nso it can't get `exposure_criteria`. It is null otherwise.\n\n`metric_all_zero` reports a metric that reads zero in every variant, from the same latest\nfinished calculation, so the results page shows \"Not enough data yet\" at any sample size.\nEach side of a ratio that is zero in every variant counts on its own. It reads the stored\nresult and the project's event definitions, and no events. A primary metric needs 1,000\nexposures in the result and 72 hours of data, because most zeros before that are outcomes\nthat take time. A retention metric counts those hours from the start of its retention\nwindow. The subcode is the cause of the first metric: `blank_event` (an event with an empty\nname), `event_stopped` (the project last received the event before launch, while ingestion\nstill records the project), `outlier_bound` (an upper outlier bound that is 0 while some\nexposures have a value) or null when none shows a cause. `blank_event` and `outlier_bound`\nalso report a secondary metric, and need only 100 exposures and 12 hours of data, because\nthey read 0 at any traffic. A bound on the largest value of the exposures can't be 0 while\none has a value, so it is no cause. Neither is a bound on a metric with breakdowns, which\ngets one bound per breakdown group. Until the end, the check leaves out a metric that uses an\nevent `metric_event_not_ingested` reports. Each metric, or side of a ratio, is in the\n`evidence` keys `metric_N`, `metric_N_role`, `metric_N_side`, `metric_N_exposures` and\n`metric_N_cause`. It is a warning for a primary metric. After the end it stays a warning only\nfor a cause that a setting fixes, because the calculation after the fix reads the events up\nto the end. It is info otherwise.\n\n`metric_uses_feature_flag_called` names each metric that reads `$feature_flag_called`\nevents, in the `evidence` keys `metric_N` and `metric_N_role`. PostHog is reducing how long\nit keeps these events, so the fix is to read `$experiment_exposure` instead. It is a warning\nwhen a primary metric reads them and info otherwise. It runs only on PostHog Cloud, and not\nafter the end or on an archived experiment. A metric that matches the event through an\naction step isn't found.\n\nA launched experiment that has not ended gets the info `stale_experiment` more than 60 days\nafter its start date, when the daily calculation leaves it out, with `days_running` from the\nstart date in `evidence`.\nIt offers `freeze_exposure` next to `end_experiment` when the experiment can freeze exposure.\n\nThe severity of the `some_conditions_pinned` finding follows the largest share that the\nusers of the pinned release conditions make up among the users who got one variant from\nthe flag, in the last 7 days, or since launch or the flag's last save if later. It reads\nthe flag's calls that name the matched condition, not the experiment's exposure criteria.\nWhen the experiment applies the filter for internal and test users, the counts leave out the\ncalls that the filter excludes, so pinned users that the filter excludes add nothing. The\nseverity is info up to 5%, warning above, and no finding under 1% when at least half of the calls\nthat returned a variant name a condition. The finding is info when the share is unknown,\nand `reason` says why: `not_measured` (for example an API key without\n`query:read`, or a caller denied a flag call property), `too_few_people` (under 100), or\n`evaluated_outside_flag_service` (most calls come from local evaluation, a bootstrap or\nthe caller's own assignment). A pin to a variant with 0% in the split adds an info,\nbecause that variant's results show only the pinned users, unless the experiment\nexcludes the variant from the analysis.\n\nTwo findings say that the variants are assigned outside PostHog, as info. A running\nexperiment whose flag has a 0% rollout gets `assigned_outside_flag_service` instead of\n`running_but_no_rollout` when 10 or more people got a variant from flag calls without a\nflag version that are no local evaluation, from an hour after the window starts. The\ncount leaves out the calls that the filter for internal and test users excludes, when the\nexperiment applies it. When\nevery condition that includes users pins the variant whose key one property holds,\n`assigned_by_property` replaces `all_conditions_pinned`. When none of them includes\neveryone, so that every other user gets no variant, `closed_to_matched_users` replaces it,\nas a warning. A condition without filters, or with only filters that leave users out,\nincludes everyone.\n\nA draft whose flag has no recorded call gets the info `new_flag_no_traffic`. The record\nis the flag's `last_called_at`, which a periodic task updates, so it trails a call. The\ncheck reports `not_checked` when the organization's flag calls skip the events table,\nand when the project has no active flag, because the web SDK then requests no flags.\n\nA running experiment whose flag is disabled gets `paused_from_experiment`, as info, when\nits latest pause or resume since launch is a pause of the experiment. Otherwise it gets\n`running_but_flag_disabled`, as a warning. A caller who can't view the linked flag's\nhistory gets the warning, because the pause is not read. A draft whose flag is already\nactive with multiple variants gets `not_started_but_multiple_variants_rolled_out` as info.\nAn ended experiment whose flag is still active with multiple variants gets no finding when\nanother experiment on the flag is running or launched after the end. Otherwise it gets\n`ended_flag_shared_with_draft` as info when a draft experiment uses the flag,\n`ended_but_multiple_variants_rolled_out` as a warning when the flag's `last_called_at` is\nafter the end and within the last 3 days, and `ended_flag_not_called` as info when it is\nnot, from 3 days and an hour after the end, because `last_called_at` trails a call. Until\nthen without such a call, or when the organization's flag calls can't be read, it gets\n`ended_flag_calls_unknown` as info.\n\nA running experiment whose first primary metric is a funnel gets the info\n`early_significance` (subcode `below_detectable_effect`) when a significant variant's\ndifference is smaller than the smallest difference its sample can detect, while that\nsample is below the one the running time estimate plans for the minimum detectable\neffect. It reads the metric's current stored result, the one the results page shows\nafter its last calculation, and the running time calculator's formula.\n\nA running experiment gets the info `result_ready` when its first primary metric has an\nanswer, with `end_experiment`. Subcode `stayed_significant`: every stored result for 3 days\nor more shows a variant as significant, named in `evidence` with `significant_since` and\n`days_significant`. The results count from the earliest result in that unbroken run up to\nthe current one, both daily points and recalculations, so an edit of the metric starts\nover. Subcode `target_reached_not_significant`: the current result counts at least the\nsample that the running time estimate plans for, and shows every variant as not\nsignificant. Neither fires while `early_significance` reports the experiment.\n\nA launched experiment whose first primary metric ran with CUPED gets the warning\n`pre_exposure_difference` when a variant's mean of that metric in the CUPED lookback\nbefore each user's first exposure differs from the control's (Welch's test, p below\n0.001, at least 100 users in each). It reads the CUPED covariate of the metric's current\nstored result, and `evidence` names the variant, both means and the percentage points\nthat the CUPED adjustment adds to the variant's difference. With no CUPED covariate, or\nwhen no user had a value before exposure, the check doesn't apply.\n\nA running experiment with `only_count_matured_users` on gets the info\n`metrics_not_matured` while it is younger than the conversion or retention window of\nevery primary metric, because no user can count for those metrics until a window passes.\n\nWith `at_launch=true`, a draft is checked as it will be when its launch succeeds: a check\nthat runs only after launch, such as `no_metric`, also runs as if the experiment launched\nnow. A check that needs exposures, a calculation or a flag change keeps the reason\n\"Runs after launch\".",
         "parameters": [
           {
             "in": "query",
@@ -81381,6 +81381,139 @@
         },
         "x-product": [
           "warehouse_sources"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/feature_flag_replication_links/": {
+      "get": {
+        "operationId": "feature_flag_replication_links_list",
+        "description": "List the links where this project sends feature flags or receives them.",
+        "summary": "List replication links",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "feature_flag_replication_links"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "project:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeatureFlagReplicationLink"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "feature_flags"
+        ]
+      },
+      "post": {
+        "operationId": "feature_flag_replication_links_create",
+        "description": "Let this project send feature flags to another project of the organization. Flags replicate only after each flag opts in. Requires admin access to both projects.",
+        "summary": "Link a project to receive flags",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "feature_flag_replication_links"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagReplicationLink"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagReplicationLink"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagReplicationLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "project:write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagReplicationLink"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "feature_flags"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/feature_flag_replication_links/{id}/": {
+      "delete": {
+        "operationId": "feature_flag_replication_links_destroy",
+        "description": "Stop sending feature flags between the two projects. Requires admin access to this project, so either project can stop the replication.",
+        "summary": "Remove a replication link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "feature_flag_replication_links"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "project:write"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "x-product": [
+          "feature_flags"
         ]
       }
     },
@@ -108958,7 +109091,7 @@
                 }
               }
             },
-            "description": "Only project logins can be changed here."
+            "description": "The root login can't be changed here."
           },
           "403": {
             "content": {
@@ -109055,7 +109188,7 @@
                 }
               }
             },
-            "description": "Only project logins can be changed here."
+            "description": "The root login can't be changed here."
           },
           "403": {
             "content": {
@@ -109161,7 +109294,7 @@
                 }
               }
             },
-            "description": "Only project logins can be changed here."
+            "description": "The root login can't be changed here."
           },
           "403": {
             "content": {
@@ -109219,10 +109352,137 @@
         ]
       }
     },
+    "/api/projects/{project_id}/managed_warehouse_console/logins/full_access/": {
+      "post": {
+        "operationId": "managed_warehouse_console_logins_full_access_create",
+        "description": "Create a named Trino login that can read and write every project in the warehouse. The password is in this response only.",
+        "summary": "Create a managed warehouse full-access login",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "managed_warehouse_console"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFullAccessLoginRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFullAccessLoginRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFullAccessLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "warehouse_view:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarehouseLoginCredential"
+                }
+              }
+            },
+            "description": "The login and its password."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "The name is not allowed."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "Only organization admins can create logins."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "Not found or not enabled."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "The warehouse already has a login with that name."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "No managed warehouse control plane is configured."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "The control plane failed."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleError"
+                }
+              }
+            },
+            "description": "The control plane or catalog is unavailable."
+          }
+        },
+        "x-product": [
+          "data_warehouse"
+        ]
+      }
+    },
     "/api/projects/{project_id}/managed_warehouse_console/queries/": {
       "get": {
         "operationId": "managed_warehouse_console_queries_retrieve",
-        "description": "Finished queries of the organization's warehouse, newest first, each with an estimated cost.",
+        "description": "Finished queries of the organization's warehouse, newest first, each with an estimated cost. Queries PostHog runs itself to list tables are left out unless include_internal is true, so a page can hold fewer queries than limit.",
         "summary": "List managed warehouse query history",
         "parameters": [
           {
@@ -109242,6 +109502,15 @@
               "format": "date-time"
             },
             "description": "Only queries created at or after this time."
+          },
+          {
+            "in": "query",
+            "name": "include_internal",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Include the queries PostHog runs itself to list the warehouse's tables. They are not billed."
           },
           {
             "in": "query",
@@ -114745,7 +115014,7 @@
             "description": "Email queued"
           },
           "400": {
-            "description": "A field is invalid, the template isn't transactional or its email is paused, the sender isn't verified, the recipient can't be used, the Idempotency-Key is invalid, the email is too large to send, or the project has reached its limit of template keys and the `template_key` is new. When a code send from a project with no verified sending domain would go out from the PostHog test sender, that sender refuses `cc`, `bcc` and `attachments`"
+            "description": "A field is invalid, the template isn't transactional or its email is paused, the sender isn't verified, the recipient can't be used, the Idempotency-Key is invalid, the email is too large to send, or the project has reached its limit of template keys and the `template_key` is new. When a code send from a project with no verified sending domain would go out from the PostHog test sender, that sender refuses `cc`, `bcc` and `attachments`. For a paused email or a sender that isn't verified, the body also has `why`, `fix` with the PostHog page that fixes it, and `docs_url`"
           },
           "403": {
             "description": "The project has no verified sending domain, and the PostHog test sender isn't available for its organization"
@@ -114757,7 +115026,7 @@
             "description": "A request with the same Idempotency-Key is still in progress"
           },
           "422": {
-            "description": "The email can't go out: the recipient is suppressed or can't receive email, sending is suspended for the project or paused for this transactional email, or the Idempotency-Key was already used for a different request, or the email would go out from the PostHog test sender to someone outside the organization"
+            "description": "The email can't go out: the recipient is suppressed or can't receive email, sending is suspended for the project or paused for this transactional email, or the Idempotency-Key was already used for a different request, or the email would go out from the PostHog test sender to someone outside the organization. For a suppressed or unreachable recipient, or one outside the organization, the body also has `why`, `fix` and `docs_url`"
           },
           "429": {
             "description": "Rate limited, or the project is over its email quota"
@@ -117287,7 +117556,7 @@
             "description": "Email queued"
           },
           "400": {
-            "description": "A field is invalid, the template isn't transactional or its email is paused, the sender isn't verified, the recipient can't be used, the Idempotency-Key is invalid, the email is too large to send, or the project has reached its limit of template keys and the `template_key` is new. When a code send from a project with no verified sending domain would go out from the PostHog test sender, that sender refuses `cc`, `bcc` and `attachments`"
+            "description": "A field is invalid, the template isn't transactional or its email is paused, the sender isn't verified, the recipient can't be used, the Idempotency-Key is invalid, the email is too large to send, or the project has reached its limit of template keys and the `template_key` is new. When a code send from a project with no verified sending domain would go out from the PostHog test sender, that sender refuses `cc`, `bcc` and `attachments`. For a paused email or a sender that isn't verified, the body also has `why`, `fix` with the PostHog page that fixes it, and `docs_url`"
           },
           "403": {
             "description": "The project has no verified sending domain, and the PostHog test sender isn't available for its organization"
@@ -117299,7 +117568,7 @@
             "description": "A request with the same Idempotency-Key is still in progress"
           },
           "422": {
-            "description": "The email can't go out: the recipient is suppressed or can't receive email, sending is suspended for the project or paused for this transactional email, or the Idempotency-Key was already used for a different request, or the email would go out from the PostHog test sender to someone outside the organization"
+            "description": "The email can't go out: the recipient is suppressed or can't receive email, sending is suspended for the project or paused for this transactional email, or the Idempotency-Key was already used for a different request, or the email would go out from the PostHog test sender to someone outside the organization. For a suppressed or unreachable recipient, or one outside the organization, the body also has `why`, `fix` and `docs_url`"
           },
           "429": {
             "description": "Rate limited, or the project is over its email quota"
@@ -132799,7 +133068,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "post": {
@@ -132852,7 +133122,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -132896,7 +133167,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "put": {
@@ -132957,7 +133229,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "patch": {
@@ -133018,7 +133291,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "delete": {
@@ -133047,7 +133321,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -133084,7 +133359,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -133148,7 +133424,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "delete": {
@@ -133191,7 +133468,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -133245,7 +133523,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -133291,7 +133570,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "put": {
@@ -133354,7 +133634,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "patch": {
@@ -133417,7 +133698,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       },
       "delete": {
@@ -133454,7 +133736,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -133555,7 +133838,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -133821,7 +134105,8 @@
           }
         },
         "x-product": [
-          "replay"
+          "replay",
+          "session_replay"
         ]
       }
     },
@@ -157158,7 +157443,7 @@
     "/api/projects/{project_id}/tasks/models/": {
       "get": {
         "operationId": "tasks_models_retrieve",
-        "description": "Return the models a task run may use, with the reasoning efforts each one supports. Read from the PostHog model catalog, narrowed to the models a PostHog Code token may call. Each model is marked with whether the project's plan allows it.",
+        "description": "Return the models a task run may use, with the reasoning efforts each one supports. Derived from the live LLM gateway catalogue, so a newly released model appears without a client change. An empty list means the gateway is unreachable — clients should fall back to their own default rather than treating it as 'no models exist'. Each model is marked with whether the project's plan allows it.",
         "summary": "List available models",
         "parameters": [
           {
@@ -184672,7 +184957,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -185141,7 +185426,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "answers": {
             "type": "integer",
@@ -185374,7 +185659,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -185526,7 +185811,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -185688,7 +185973,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "checks": {
             "type": "integer",
@@ -185730,7 +186015,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -185788,7 +186073,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "domain": {
             "type": "string",
@@ -185815,7 +186100,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "positive": {
             "type": "integer",
@@ -185865,7 +186150,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "checks": {
             "type": "integer",
@@ -186199,7 +186484,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           }
         },
         "required": [
@@ -186226,7 +186511,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search', 'openai-web-search' or 'exa-answer'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
           },
           "topic": {
             "type": "string",
@@ -232269,6 +232554,18 @@
           "name"
         ]
       },
+      "CreateFeatureFlagReplicationLink": {
+        "type": "object",
+        "properties": {
+          "target_project_id": {
+            "type": "integer",
+            "description": "ID of the project that receives flags from this project. It must be in the same organization, must not send flags, and must not receive flags from another project."
+          }
+        },
+        "required": [
+          "target_project_id"
+        ]
+      },
       "CreateFileDownloadRequest": {
         "oneOf": [
           {
@@ -232338,6 +232635,20 @@
           "prompt_name",
           "templates",
           "versions"
+        ]
+      },
+      "CreateFullAccessLoginRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Name of the new login. Letters, numbers, underscores and hyphens, starting with a letter, number or underscore, up to 63 characters. root and names starting with posthog_ are reserved.",
+            "maxLength": 63,
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$"
+          }
+        },
+        "required": [
+          "username"
         ]
       },
       "CreateGroup": {
@@ -251530,7 +251841,7 @@
               "string",
               "null"
             ],
-            "description": "Why a failed email was not sent, or the bounce type of a bounced email. A failed send has `provider_error`, or `provider_rejected` when the provider refused the email after it accepted the send. A skipped send has `recipient_suppressed`, `recipient_unreachable`, `recipient_opted_out`, `missing_recipient`, `sending_paused`, `sending_suspended` or `frequency_capped`. A run that stopped before the send has `canceled`, `workflow_unavailable` or an error kind such as `timeout`, and more error kinds can be added. A bounce has `hard`, `soft` or `unknown`. Null otherwise."
+            "description": "Why a failed email was not sent, or the bounce type of a bounced email. A failed send has `provider_error`, or `provider_rejected` when the provider refused the email after it accepted the send. A skipped send has `recipient_suppressed`, `recipient_unreachable`, `recipient_opted_out`, `missing_recipient`, `sending_paused`, `sending_suspended` or `frequency_capped`. A send the API refused can also have `transactional_email_paused`, `sandbox_recipient_not_member` or `sender_not_verified`. A run that stopped before the send has `canceled`, `workflow_unavailable` or an error kind such as `timeout`, and more error kinds can be added. A bounce has `hard`, `soft` or `unknown`. Null otherwise."
           }
         },
         "required": [
@@ -273239,10 +273550,11 @@
           "multiple_variants_share",
           "events_billing_limit",
           "feature_flags_billing_limit",
-          "exposure_rows_left_out"
+          "exposure_rows_left_out",
+          "pre_exposure_difference"
         ],
         "type": "string",
-        "description": "* `flag_state` - Flag State\n* `flag_shared` - Flag Shared\n* `flag_history` - Flag History\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `new_flag_no_traffic` - New Flag No Traffic\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filters` - Exposure Filters\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `stale_experiment` - Stale Experiment\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `srm` - Srm\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `exposure_rows_left_out` - Exposure Rows Left Out"
+        "description": "* `flag_state` - Flag State\n* `flag_shared` - Flag Shared\n* `flag_history` - Flag History\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `new_flag_no_traffic` - New Flag No Traffic\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filters` - Exposure Filters\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `stale_experiment` - Stale Experiment\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `srm` - Srm\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `exposure_rows_left_out` - Exposure Rows Left Out\n* `pre_exposure_difference` - Pre Exposure Difference"
       },
       "ExperimentHealthCheckResult": {
         "type": "object",
@@ -273253,7 +273565,7 @@
                 "$ref": "#/components/schemas/ExperimentHealthCheckKeyEnum"
               }
             ],
-            "description": "Stable identifier of the check. A check can report several finding codes, so the key is not a finding code.\n\n* `flag_state` - Flag State\n* `flag_shared` - Flag Shared\n* `flag_history` - Flag History\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `new_flag_no_traffic` - New Flag No Traffic\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filters` - Exposure Filters\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `stale_experiment` - Stale Experiment\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `srm` - Srm\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `exposure_rows_left_out` - Exposure Rows Left Out"
+            "description": "Stable identifier of the check. A check can report several finding codes, so the key is not a finding code.\n\n* `flag_state` - Flag State\n* `flag_shared` - Flag Shared\n* `flag_history` - Flag History\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `new_flag_no_traffic` - New Flag No Traffic\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filters` - Exposure Filters\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `stale_experiment` - Stale Experiment\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `srm` - Srm\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `exposure_rows_left_out` - Exposure Rows Left Out\n* `pre_exposure_difference` - Pre Exposure Difference"
           },
           "name": {
             "type": "string",
@@ -273382,7 +273694,7 @@
                 "$ref": "#/components/schemas/ExperimentHealthValueKeyEnum"
               }
             ],
-            "description": "The key in `values` that the check compares with the threshold.\n\n* `exposed_count` - Users or groups exposed since launch, as the exposure criteria count them, including those exposed to multiple variants\n* `compared_count` - Exposed users or groups in the variants that the sample ratio test compares, without those exposed to multiple variants\n* `multiple_variant_count` - Users or groups exposed to more than one variant\n* `multiple_variant_percentage` - multiple_variant_count as a share of exposed_count\n* `multiple_variant_handling` - What the results do with users exposed to more than one variant: exclude or first_seen\n* `p_value` - P-value of the sample ratio test\n* `since_launch_hours` - Hours since launch\n* `exposed_without_test_account_filter_count` - Users or groups that the exposure criteria count without the test account filters\n* `kept_by_test_account_filter_percentage` - exposed_count as a share of exposed_without_test_account_filter_count\n* `unserved_exposed_count` - Users or groups first exposed after the day of the feature flag's last save, in a variant that the flag doesn't serve since that save\n* `unserved_exposed_percentage` - unserved_exposed_count as a share of the users or groups first exposed after that day\n* `only_count_matured_users` - Whether \"Require completed conversion or retention window\" is on\n* `primary_metric_count` - Primary metrics of the experiment\n* `secondary_metric_count` - Secondary metrics of the experiment\n* `waiting_metric_count` - Of the primary metrics, those whose conversion or retention window hasn't passed for any user yet\n* `metric_count` - Metrics that the calculation computes\n* `completed_metric_count` - Metrics whose result of the latest calculation the page shows\n* `failed_metric_count` - Metrics whose latest calculation failed\n* `calculated_at` - When the latest calculation of the metrics finished\n* `flag_active` - Whether the feature flag is enabled\n* `flag_deleted` - Whether the feature flag is deleted\n* `flag_rolled_out` - Whether a release condition of the feature flag rolls out to more than 0%\n* `shipped_variant` - The key of the variant that the feature flag serves to everyone, or null when it serves more than one\n* `flag_last_called_at` - When PostHog last recorded a call of the feature flag\n* `flag_called` - Whether PostHog has recorded a call of the feature flag\n* `since_start_hours` - Hours since the experiment's start date, which can be earlier than the launch\n* `daily_calculation_ends_at` - When the daily calculation stops covering the experiment, a fixed number of days after its start date\n* `events_billing_limit_reached` - Whether the organization reached its billing limit for product analytics, so that PostHog drops the project's product analytics events\n* `events_billing_limit_ends_at` - When PostHog stops dropping the project's product analytics events, unless the limit lifts earlier\n* `feature_flags_billing_limit_reached` - Whether the organization reached its billing limit for feature flags, so that PostHog returns no flags to the project's flag requests\n* `feature_flags_billing_limit_ends_at` - When PostHog returns flags to the project's flag requests again, unless the limit lifts earlier\n* `metric_name` - The name of a metric\n* `metric_role` - Whether a metric is primary or secondary\n* `ratio_side` - The side of a ratio metric, numerator or denominator, or null for the other metric types\n* `sample_count` - Users or groups in a metric's results, across the variants\n* `planned_sample_count` - Users or groups that the running time estimate needs to detect its minimum detectable effect\n* `data_hours` - Hours of data that a metric's latest calculation holds since launch, within the metric's conversion window\n* `variant` - The key of a variant\n* `difference_percentage` - A variant's difference from the control on the primary metric, relative to the control, with its sign\n* `detectable_difference_percentage` - The smallest difference from the control that the variant's sample can reliably detect, relative to the control\n* `significant` - Whether a variant's difference from the control is significant\n* `significant_since_at` - Since when every result of the primary metric, up to the current one, shows a variant as significant. With more than one significant variant, the earliest date\n* `forced_condition_count` - Release conditions of the feature flag that serve a fixed variant through a variant override\n* `matched_count` - Users or groups that a release condition served since traffic_since_at, without those forced to a variant that has 0% in the split\n* `variant_matched_count` - Of matched_count, the users or groups who got the variant. Estimated from the split for those assigned at random\n* `forced_count` - Users or groups that a release condition with a variant override served\n* `forced_percentage` - forced_count as a share of variant_matched_count\n* `traffic_since_at` - The start of the window that matched_count counts: 7 days ago, or the launch or the flag's last save if later\n* `history_since_at` - The start of the feature flag's history that the check reads: the experiment's start date, which can be earlier than the launch\n* `change_count` - Changes of the feature flag since history_since_at of the kind that the check looks for, such as split changes\n* `changed_at` - When a change of the feature flag was saved\n* `before_exposure` - Whether a change of the feature flag was saved before anyone was exposed, so it moved nobody. Null when unknown\n* `changed_setting` - The flag setting that a change of the bucketing changed, as the flag page names it\n* `before` - What a change of the feature flag changed, as it was before the change, in words\n* `after` - What a change of the feature flag changed, as it was after the change, in words\n* `before_filters` - The feature flag's release conditions before a change, as the flag stores them: an object with the groups and the aggregation_group_type_index of its filters. Null when they don't fit the size limit of the check's rows. The flag's history shows them in full\n* `after_filters` - The feature flag's release conditions after a change, as the flag stores them, like before_filters\n* `flag_service_call_percentage` - Of the feature flag's calls since traffic_since_at that returned a variant, the share that the flag service evaluated. Only these calls name the release condition that served them, so local evaluation and bootstrapped values count in no condition\n* `cohort_count` - Cohorts that the exposure criteria filter on\n* `dynamic_cohort_count` - Of cohort_count, the dynamic cohorts, whose members the results read at the time of the calculation\n* `event` - The name of an event that the check looked up\n* `event_received` - Whether the project has received the event. Null when PostHog keeps no record of the event name\n* `invalid_metric_count` - Metrics whose query doesn't compile, so every calculation fails\n* `unchecked_metric_count` - Metrics whose query the check couldn't compile, because they read data that the reader can't query or the compile failed for a reason other than the metric\n* `flag_split` - The feature flag's variants with their rollout percentages, in words\n* `baseline_variant` - The key of the variant that the analysis compares the others with, or null when the analysis picks one\n* `other_running_experiment_count` - Other experiments that run on the same feature flag and are not archived\n* `assigned_outside_count` - Users or groups who got a variant from a call that the flag service didn't evaluate and that is no local evaluation, such as a bootstrapped value. Read only while a running experiment's feature flag has a 0% rollout\n* `other_draft_experiment_count` - Other draft experiments on the same feature flag that are not archived\n* `filters_test_accounts` - Whether the counts leave out internal and test users, because the experiment applies the test account filters\n* `left_out_row_count` - Rows of the warehouse-native exposure query that the exposures leave out, for any reason\n* `unknown_variant_row_count` - Rows of the warehouse-native exposure query whose variant is none of the experiment's variants\n* `empty_id_row_count` - Rows of the warehouse-native exposure query whose entity_id is empty"
+            "description": "The key in `values` that the check compares with the threshold.\n\n* `exposed_count` - Users or groups exposed since launch, as the exposure criteria count them, including those exposed to multiple variants\n* `compared_count` - Exposed users or groups in the variants that the sample ratio test compares, without those exposed to multiple variants\n* `multiple_variant_count` - Users or groups exposed to more than one variant\n* `multiple_variant_percentage` - multiple_variant_count as a share of exposed_count\n* `multiple_variant_handling` - What the results do with users exposed to more than one variant: exclude or first_seen\n* `p_value` - P-value of the sample ratio test\n* `since_launch_hours` - Hours since launch\n* `exposed_without_test_account_filter_count` - Users or groups that the exposure criteria count without the test account filters\n* `kept_by_test_account_filter_percentage` - exposed_count as a share of exposed_without_test_account_filter_count\n* `unserved_exposed_count` - Users or groups first exposed after the day of the feature flag's last save, in a variant that the flag doesn't serve since that save\n* `unserved_exposed_percentage` - unserved_exposed_count as a share of the users or groups first exposed after that day\n* `only_count_matured_users` - Whether \"Require completed conversion or retention window\" is on\n* `primary_metric_count` - Primary metrics of the experiment\n* `secondary_metric_count` - Secondary metrics of the experiment\n* `waiting_metric_count` - Of the primary metrics, those whose conversion or retention window hasn't passed for any user yet\n* `metric_count` - Metrics that the calculation computes\n* `completed_metric_count` - Metrics whose result of the latest calculation the page shows\n* `failed_metric_count` - Metrics whose latest calculation failed\n* `calculated_at` - When the latest calculation of the metrics finished\n* `flag_active` - Whether the feature flag is enabled\n* `flag_deleted` - Whether the feature flag is deleted\n* `flag_rolled_out` - Whether a release condition of the feature flag rolls out to more than 0%\n* `shipped_variant` - The key of the variant that the feature flag serves to everyone, or null when it serves more than one\n* `flag_last_called_at` - When PostHog last recorded a call of the feature flag\n* `flag_called` - Whether PostHog has recorded a call of the feature flag\n* `since_start_hours` - Hours since the experiment's start date, which can be earlier than the launch\n* `daily_calculation_ends_at` - When the daily calculation stops covering the experiment, a fixed number of days after its start date\n* `events_billing_limit_reached` - Whether the organization reached its billing limit for product analytics, so that PostHog drops the project's product analytics events\n* `events_billing_limit_ends_at` - When PostHog stops dropping the project's product analytics events, unless the limit lifts earlier\n* `feature_flags_billing_limit_reached` - Whether the organization reached its billing limit for feature flags, so that PostHog returns no flags to the project's flag requests\n* `feature_flags_billing_limit_ends_at` - When PostHog returns flags to the project's flag requests again, unless the limit lifts earlier\n* `metric_name` - The name of a metric\n* `metric_role` - Whether a metric is primary or secondary\n* `ratio_side` - The side of a ratio metric, numerator or denominator, or null for the other metric types\n* `sample_count` - Users or groups in a metric's results, across the variants\n* `planned_sample_count` - Users or groups that the running time estimate needs to detect its minimum detectable effect\n* `data_hours` - Hours of data that a metric's latest calculation holds since launch, within the metric's conversion window\n* `variant` - The key of a variant\n* `difference_percentage` - A variant's difference from the control on the primary metric, relative to the control, with its sign\n* `detectable_difference_percentage` - The smallest difference from the control that the variant's sample can reliably detect, relative to the control\n* `significant` - Whether a variant's difference from the control is significant\n* `significant_since_at` - Since when every result of the primary metric, up to the current one, shows a variant as significant. With more than one significant variant, the earliest date\n* `forced_condition_count` - Release conditions of the feature flag that serve a fixed variant through a variant override\n* `matched_count` - Users or groups that a release condition served since traffic_since_at, without those forced to a variant that has 0% in the split\n* `variant_matched_count` - Of matched_count, the users or groups who got the variant. Estimated from the split for those assigned at random\n* `forced_count` - Users or groups that a release condition with a variant override served\n* `forced_percentage` - forced_count as a share of variant_matched_count\n* `traffic_since_at` - The start of the window that matched_count counts: 7 days ago, or the launch or the flag's last save if later\n* `history_since_at` - The start of the feature flag's history that the check reads: the experiment's start date, which can be earlier than the launch\n* `change_count` - Changes of the feature flag since history_since_at of the kind that the check looks for, such as split changes\n* `changed_at` - When a change of the feature flag was saved\n* `before_exposure` - Whether a change of the feature flag was saved before anyone was exposed, so it moved nobody. Null when unknown\n* `changed_setting` - The flag setting that a change of the bucketing changed, as the flag page names it\n* `before` - What a change of the feature flag changed, as it was before the change, in words\n* `after` - What a change of the feature flag changed, as it was after the change, in words\n* `before_filters` - The feature flag's release conditions before a change, as the flag stores them: an object with the groups and the aggregation_group_type_index of its filters. Null when they don't fit the size limit of the check's rows. The flag's history shows them in full\n* `after_filters` - The feature flag's release conditions after a change, as the flag stores them, like before_filters\n* `flag_service_call_percentage` - Of the feature flag's calls since traffic_since_at that returned a variant, the share that the flag service evaluated. Only these calls name the release condition that served them, so local evaluation and bootstrapped values count in no condition\n* `cohort_count` - Cohorts that the exposure criteria filter on\n* `dynamic_cohort_count` - Of cohort_count, the dynamic cohorts, whose members the results read at the time of the calculation\n* `event` - The name of an event that the check looked up\n* `event_received` - Whether the project has received the event. Null when PostHog keeps no record of the event name\n* `invalid_metric_count` - Metrics whose query doesn't compile, so every calculation fails\n* `unchecked_metric_count` - Metrics whose query the check couldn't compile, because they read data that the reader can't query or the compile failed for a reason other than the metric\n* `flag_split` - The feature flag's variants with their rollout percentages, in words\n* `baseline_variant` - The key of the variant that the analysis compares the others with, or null when the analysis picks one\n* `other_running_experiment_count` - Other experiments that run on the same feature flag and are not archived\n* `assigned_outside_count` - Users or groups who got a variant from a call that the flag service didn't evaluate and that is no local evaluation, such as a bootstrapped value. Read only while a running experiment's feature flag has a 0% rollout\n* `other_draft_experiment_count` - Other draft experiments on the same feature flag that are not archived\n* `filters_test_accounts` - Whether the counts leave out internal and test users, because the experiment applies the test account filters\n* `left_out_row_count` - Rows of the warehouse-native exposure query that the exposures leave out, for any reason\n* `unknown_variant_row_count` - Rows of the warehouse-native exposure query whose variant is none of the experiment's variants\n* `empty_id_row_count` - Rows of the warehouse-native exposure query whose entity_id is empty\n* `pre_exposure_days` - Days before each user's first exposure that the CUPED adjustment reads the primary metric in\n* `pre_exposure_difference_percentage` - A variant's difference from the control on the primary metric in the pre_exposure_days before each user's first exposure, relative to the control, with its sign\n* `pre_exposure_p_value` - P-value of Welch's test that a variant and the control had the same mean of the primary metric before exposure. In the check's values, the smallest across the variants\n* `cuped_shift_percentage` - Percentage points that the CUPED adjustment adds to a variant's difference from the control on the primary metric, with its sign"
           },
           "threshold": {
             "type": "number",
@@ -273398,7 +273710,7 @@
             "description": "above: the check reports a finding when the value is above the threshold. below: when the value is below it. A value at the threshold passes.\n\n* `above` - Finding above the threshold\n* `below` - Finding below the threshold"
           },
           "test": {
-            "description": "The statistical test that computes the value, for example chi_squared. Null for a count or a share.\n\n* `chi_squared` - Chi-squared goodness-of-fit test",
+            "description": "The statistical test that computes the value, for example chi_squared. Null for a count or a share.\n\n* `chi_squared` - Chi-squared goodness-of-fit test\n* `welch` - Welch's test of two means",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/ExperimentHealthRuleTestEnum"
@@ -273478,7 +273790,7 @@
                 "$ref": "#/components/schemas/ExperimentHealthFindingCodeEnum"
               }
             ],
-            "description": "Stable identifier of the problem. Each code has one meaning across every surface that reports it.\n\n* `flag_off_while_running` - Flag Off While Running\n* `variant_shipped_while_running` - Variant Shipped While Running\n* `flag_live_after_end` - Flag Live After End\n* `flag_live_before_launch` - Flag Live Before Launch\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filter_on_dynamic_cohort` - Exposure Filter On Dynamic Cohort\n* `srm` - Sample Ratio Mismatch\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `new_flag_no_traffic` - New Flag No Traffic\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `flag_shared` - Flag Shared\n* `stale_experiment` - Stale Experiment\n* `exposure_rows_left_out` - Exposure Rows Left Out"
+            "description": "Stable identifier of the problem. Each code has one meaning across every surface that reports it.\n\n* `flag_off_while_running` - Flag Off While Running\n* `variant_shipped_while_running` - Variant Shipped While Running\n* `flag_live_after_end` - Flag Live After End\n* `flag_live_before_launch` - Flag Live Before Launch\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filter_on_dynamic_cohort` - Exposure Filter On Dynamic Cohort\n* `srm` - Sample Ratio Mismatch\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `new_flag_no_traffic` - New Flag No Traffic\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `flag_shared` - Flag Shared\n* `stale_experiment` - Stale Experiment\n* `exposure_rows_left_out` - Exposure Rows Left Out\n* `pre_exposure_difference` - Pre Exposure Difference"
           },
           "subcode": {
             "type": [
@@ -273550,7 +273862,7 @@
                 "$ref": "#/components/schemas/ExperimentHealthCheckKeyEnum"
               }
             ],
-            "description": "The key of the check in `checks` that reported the finding. A check can report several codes, so the code doesn't name the check.\n\n* `flag_state` - Flag State\n* `flag_shared` - Flag Shared\n* `flag_history` - Flag History\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `new_flag_no_traffic` - New Flag No Traffic\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filters` - Exposure Filters\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `stale_experiment` - Stale Experiment\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `srm` - Srm\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `exposure_rows_left_out` - Exposure Rows Left Out"
+            "description": "The key of the check in `checks` that reported the finding. A check can report several codes, so the code doesn't name the check.\n\n* `flag_state` - Flag State\n* `flag_shared` - Flag Shared\n* `flag_history` - Flag History\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `new_flag_no_traffic` - New Flag No Traffic\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filters` - Exposure Filters\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `stale_experiment` - Stale Experiment\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `srm` - Srm\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `exposure_rows_left_out` - Exposure Rows Left Out\n* `pre_exposure_difference` - Pre Exposure Difference"
           }
         },
         "required": [
@@ -273617,10 +273929,11 @@
           "result_ready",
           "flag_shared",
           "stale_experiment",
-          "exposure_rows_left_out"
+          "exposure_rows_left_out",
+          "pre_exposure_difference"
         ],
         "type": "string",
-        "description": "* `flag_off_while_running` - Flag Off While Running\n* `variant_shipped_while_running` - Variant Shipped While Running\n* `flag_live_after_end` - Flag Live After End\n* `flag_live_before_launch` - Flag Live Before Launch\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filter_on_dynamic_cohort` - Exposure Filter On Dynamic Cohort\n* `srm` - Sample Ratio Mismatch\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `new_flag_no_traffic` - New Flag No Traffic\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `flag_shared` - Flag Shared\n* `stale_experiment` - Stale Experiment\n* `exposure_rows_left_out` - Exposure Rows Left Out"
+        "description": "* `flag_off_while_running` - Flag Off While Running\n* `variant_shipped_while_running` - Variant Shipped While Running\n* `flag_live_after_end` - Flag Live After End\n* `flag_live_before_launch` - Flag Live Before Launch\n* `bias_risk_multiple_excluded` - Bias Risk Multiple Excluded\n* `multiple_variants_share` - Multiple Variants Share\n* `no_metric` - No Metric\n* `metric_event_not_ingested` - Metric Event Not Ingested\n* `metric_uses_feature_flag_called` - Metric Uses Feature Flag Called\n* `metric_cannot_compile` - Metric Cannot Compile\n* `metric_calculation_failed` - Metric Calculation Failed\n* `metric_all_zero` - Metric All Zero\n* `exposure_criteria_cannot_match` - Exposure Criteria Cannot Match\n* `exposure_filter_on_dynamic_cohort` - Exposure Filter On Dynamic Cohort\n* `srm` - Sample Ratio Mismatch\n* `zero_exposures` - Zero Exposures\n* `test_account_filter_removes_exposures` - Test Account Filter Removes Exposures\n* `unserved_variant_exposures` - Unserved Variant Exposures\n* `events_billing_limit` - Events Billing Limit\n* `feature_flags_billing_limit` - Feature Flags Billing Limit\n* `forced_variant_release_condition` - Forced Variant Release Condition\n* `flag_variants_mismatch` - Flag Variants Mismatch\n* `split_changed_mid_run` - Split Changed Mid Run\n* `bucketing_changed_mid_run` - Bucketing Changed Mid Run\n* `release_conditions_changed_mid_run` - Release Conditions Changed Mid Run\n* `new_flag_no_traffic` - New Flag No Traffic\n* `early_significance` - Early Significance\n* `metrics_not_matured` - Metrics Not Matured\n* `result_ready` - Result Ready\n* `flag_shared` - Flag Shared\n* `stale_experiment` - Stale Experiment\n* `exposure_rows_left_out` - Exposure Rows Left Out\n* `pre_exposure_difference` - Pre Exposure Difference"
       },
       "ExperimentHealthFindingSeverityEnum": {
         "enum": [
@@ -273690,7 +274003,7 @@
                 "$ref": "#/components/schemas/ExperimentHealthValueKeyEnum"
               }
             ],
-            "description": "The key in `values` that must reach the threshold before the check judges.\n\n* `exposed_count` - Users or groups exposed since launch, as the exposure criteria count them, including those exposed to multiple variants\n* `compared_count` - Exposed users or groups in the variants that the sample ratio test compares, without those exposed to multiple variants\n* `multiple_variant_count` - Users or groups exposed to more than one variant\n* `multiple_variant_percentage` - multiple_variant_count as a share of exposed_count\n* `multiple_variant_handling` - What the results do with users exposed to more than one variant: exclude or first_seen\n* `p_value` - P-value of the sample ratio test\n* `since_launch_hours` - Hours since launch\n* `exposed_without_test_account_filter_count` - Users or groups that the exposure criteria count without the test account filters\n* `kept_by_test_account_filter_percentage` - exposed_count as a share of exposed_without_test_account_filter_count\n* `unserved_exposed_count` - Users or groups first exposed after the day of the feature flag's last save, in a variant that the flag doesn't serve since that save\n* `unserved_exposed_percentage` - unserved_exposed_count as a share of the users or groups first exposed after that day\n* `only_count_matured_users` - Whether \"Require completed conversion or retention window\" is on\n* `primary_metric_count` - Primary metrics of the experiment\n* `secondary_metric_count` - Secondary metrics of the experiment\n* `waiting_metric_count` - Of the primary metrics, those whose conversion or retention window hasn't passed for any user yet\n* `metric_count` - Metrics that the calculation computes\n* `completed_metric_count` - Metrics whose result of the latest calculation the page shows\n* `failed_metric_count` - Metrics whose latest calculation failed\n* `calculated_at` - When the latest calculation of the metrics finished\n* `flag_active` - Whether the feature flag is enabled\n* `flag_deleted` - Whether the feature flag is deleted\n* `flag_rolled_out` - Whether a release condition of the feature flag rolls out to more than 0%\n* `shipped_variant` - The key of the variant that the feature flag serves to everyone, or null when it serves more than one\n* `flag_last_called_at` - When PostHog last recorded a call of the feature flag\n* `flag_called` - Whether PostHog has recorded a call of the feature flag\n* `since_start_hours` - Hours since the experiment's start date, which can be earlier than the launch\n* `daily_calculation_ends_at` - When the daily calculation stops covering the experiment, a fixed number of days after its start date\n* `events_billing_limit_reached` - Whether the organization reached its billing limit for product analytics, so that PostHog drops the project's product analytics events\n* `events_billing_limit_ends_at` - When PostHog stops dropping the project's product analytics events, unless the limit lifts earlier\n* `feature_flags_billing_limit_reached` - Whether the organization reached its billing limit for feature flags, so that PostHog returns no flags to the project's flag requests\n* `feature_flags_billing_limit_ends_at` - When PostHog returns flags to the project's flag requests again, unless the limit lifts earlier\n* `metric_name` - The name of a metric\n* `metric_role` - Whether a metric is primary or secondary\n* `ratio_side` - The side of a ratio metric, numerator or denominator, or null for the other metric types\n* `sample_count` - Users or groups in a metric's results, across the variants\n* `planned_sample_count` - Users or groups that the running time estimate needs to detect its minimum detectable effect\n* `data_hours` - Hours of data that a metric's latest calculation holds since launch, within the metric's conversion window\n* `variant` - The key of a variant\n* `difference_percentage` - A variant's difference from the control on the primary metric, relative to the control, with its sign\n* `detectable_difference_percentage` - The smallest difference from the control that the variant's sample can reliably detect, relative to the control\n* `significant` - Whether a variant's difference from the control is significant\n* `significant_since_at` - Since when every result of the primary metric, up to the current one, shows a variant as significant. With more than one significant variant, the earliest date\n* `forced_condition_count` - Release conditions of the feature flag that serve a fixed variant through a variant override\n* `matched_count` - Users or groups that a release condition served since traffic_since_at, without those forced to a variant that has 0% in the split\n* `variant_matched_count` - Of matched_count, the users or groups who got the variant. Estimated from the split for those assigned at random\n* `forced_count` - Users or groups that a release condition with a variant override served\n* `forced_percentage` - forced_count as a share of variant_matched_count\n* `traffic_since_at` - The start of the window that matched_count counts: 7 days ago, or the launch or the flag's last save if later\n* `history_since_at` - The start of the feature flag's history that the check reads: the experiment's start date, which can be earlier than the launch\n* `change_count` - Changes of the feature flag since history_since_at of the kind that the check looks for, such as split changes\n* `changed_at` - When a change of the feature flag was saved\n* `before_exposure` - Whether a change of the feature flag was saved before anyone was exposed, so it moved nobody. Null when unknown\n* `changed_setting` - The flag setting that a change of the bucketing changed, as the flag page names it\n* `before` - What a change of the feature flag changed, as it was before the change, in words\n* `after` - What a change of the feature flag changed, as it was after the change, in words\n* `before_filters` - The feature flag's release conditions before a change, as the flag stores them: an object with the groups and the aggregation_group_type_index of its filters. Null when they don't fit the size limit of the check's rows. The flag's history shows them in full\n* `after_filters` - The feature flag's release conditions after a change, as the flag stores them, like before_filters\n* `flag_service_call_percentage` - Of the feature flag's calls since traffic_since_at that returned a variant, the share that the flag service evaluated. Only these calls name the release condition that served them, so local evaluation and bootstrapped values count in no condition\n* `cohort_count` - Cohorts that the exposure criteria filter on\n* `dynamic_cohort_count` - Of cohort_count, the dynamic cohorts, whose members the results read at the time of the calculation\n* `event` - The name of an event that the check looked up\n* `event_received` - Whether the project has received the event. Null when PostHog keeps no record of the event name\n* `invalid_metric_count` - Metrics whose query doesn't compile, so every calculation fails\n* `unchecked_metric_count` - Metrics whose query the check couldn't compile, because they read data that the reader can't query or the compile failed for a reason other than the metric\n* `flag_split` - The feature flag's variants with their rollout percentages, in words\n* `baseline_variant` - The key of the variant that the analysis compares the others with, or null when the analysis picks one\n* `other_running_experiment_count` - Other experiments that run on the same feature flag and are not archived\n* `assigned_outside_count` - Users or groups who got a variant from a call that the flag service didn't evaluate and that is no local evaluation, such as a bootstrapped value. Read only while a running experiment's feature flag has a 0% rollout\n* `other_draft_experiment_count` - Other draft experiments on the same feature flag that are not archived\n* `filters_test_accounts` - Whether the counts leave out internal and test users, because the experiment applies the test account filters\n* `left_out_row_count` - Rows of the warehouse-native exposure query that the exposures leave out, for any reason\n* `unknown_variant_row_count` - Rows of the warehouse-native exposure query whose variant is none of the experiment's variants\n* `empty_id_row_count` - Rows of the warehouse-native exposure query whose entity_id is empty"
+            "description": "The key in `values` that must reach the threshold before the check judges.\n\n* `exposed_count` - Users or groups exposed since launch, as the exposure criteria count them, including those exposed to multiple variants\n* `compared_count` - Exposed users or groups in the variants that the sample ratio test compares, without those exposed to multiple variants\n* `multiple_variant_count` - Users or groups exposed to more than one variant\n* `multiple_variant_percentage` - multiple_variant_count as a share of exposed_count\n* `multiple_variant_handling` - What the results do with users exposed to more than one variant: exclude or first_seen\n* `p_value` - P-value of the sample ratio test\n* `since_launch_hours` - Hours since launch\n* `exposed_without_test_account_filter_count` - Users or groups that the exposure criteria count without the test account filters\n* `kept_by_test_account_filter_percentage` - exposed_count as a share of exposed_without_test_account_filter_count\n* `unserved_exposed_count` - Users or groups first exposed after the day of the feature flag's last save, in a variant that the flag doesn't serve since that save\n* `unserved_exposed_percentage` - unserved_exposed_count as a share of the users or groups first exposed after that day\n* `only_count_matured_users` - Whether \"Require completed conversion or retention window\" is on\n* `primary_metric_count` - Primary metrics of the experiment\n* `secondary_metric_count` - Secondary metrics of the experiment\n* `waiting_metric_count` - Of the primary metrics, those whose conversion or retention window hasn't passed for any user yet\n* `metric_count` - Metrics that the calculation computes\n* `completed_metric_count` - Metrics whose result of the latest calculation the page shows\n* `failed_metric_count` - Metrics whose latest calculation failed\n* `calculated_at` - When the latest calculation of the metrics finished\n* `flag_active` - Whether the feature flag is enabled\n* `flag_deleted` - Whether the feature flag is deleted\n* `flag_rolled_out` - Whether a release condition of the feature flag rolls out to more than 0%\n* `shipped_variant` - The key of the variant that the feature flag serves to everyone, or null when it serves more than one\n* `flag_last_called_at` - When PostHog last recorded a call of the feature flag\n* `flag_called` - Whether PostHog has recorded a call of the feature flag\n* `since_start_hours` - Hours since the experiment's start date, which can be earlier than the launch\n* `daily_calculation_ends_at` - When the daily calculation stops covering the experiment, a fixed number of days after its start date\n* `events_billing_limit_reached` - Whether the organization reached its billing limit for product analytics, so that PostHog drops the project's product analytics events\n* `events_billing_limit_ends_at` - When PostHog stops dropping the project's product analytics events, unless the limit lifts earlier\n* `feature_flags_billing_limit_reached` - Whether the organization reached its billing limit for feature flags, so that PostHog returns no flags to the project's flag requests\n* `feature_flags_billing_limit_ends_at` - When PostHog returns flags to the project's flag requests again, unless the limit lifts earlier\n* `metric_name` - The name of a metric\n* `metric_role` - Whether a metric is primary or secondary\n* `ratio_side` - The side of a ratio metric, numerator or denominator, or null for the other metric types\n* `sample_count` - Users or groups in a metric's results, across the variants\n* `planned_sample_count` - Users or groups that the running time estimate needs to detect its minimum detectable effect\n* `data_hours` - Hours of data that a metric's latest calculation holds since launch, within the metric's conversion window\n* `variant` - The key of a variant\n* `difference_percentage` - A variant's difference from the control on the primary metric, relative to the control, with its sign\n* `detectable_difference_percentage` - The smallest difference from the control that the variant's sample can reliably detect, relative to the control\n* `significant` - Whether a variant's difference from the control is significant\n* `significant_since_at` - Since when every result of the primary metric, up to the current one, shows a variant as significant. With more than one significant variant, the earliest date\n* `forced_condition_count` - Release conditions of the feature flag that serve a fixed variant through a variant override\n* `matched_count` - Users or groups that a release condition served since traffic_since_at, without those forced to a variant that has 0% in the split\n* `variant_matched_count` - Of matched_count, the users or groups who got the variant. Estimated from the split for those assigned at random\n* `forced_count` - Users or groups that a release condition with a variant override served\n* `forced_percentage` - forced_count as a share of variant_matched_count\n* `traffic_since_at` - The start of the window that matched_count counts: 7 days ago, or the launch or the flag's last save if later\n* `history_since_at` - The start of the feature flag's history that the check reads: the experiment's start date, which can be earlier than the launch\n* `change_count` - Changes of the feature flag since history_since_at of the kind that the check looks for, such as split changes\n* `changed_at` - When a change of the feature flag was saved\n* `before_exposure` - Whether a change of the feature flag was saved before anyone was exposed, so it moved nobody. Null when unknown\n* `changed_setting` - The flag setting that a change of the bucketing changed, as the flag page names it\n* `before` - What a change of the feature flag changed, as it was before the change, in words\n* `after` - What a change of the feature flag changed, as it was after the change, in words\n* `before_filters` - The feature flag's release conditions before a change, as the flag stores them: an object with the groups and the aggregation_group_type_index of its filters. Null when they don't fit the size limit of the check's rows. The flag's history shows them in full\n* `after_filters` - The feature flag's release conditions after a change, as the flag stores them, like before_filters\n* `flag_service_call_percentage` - Of the feature flag's calls since traffic_since_at that returned a variant, the share that the flag service evaluated. Only these calls name the release condition that served them, so local evaluation and bootstrapped values count in no condition\n* `cohort_count` - Cohorts that the exposure criteria filter on\n* `dynamic_cohort_count` - Of cohort_count, the dynamic cohorts, whose members the results read at the time of the calculation\n* `event` - The name of an event that the check looked up\n* `event_received` - Whether the project has received the event. Null when PostHog keeps no record of the event name\n* `invalid_metric_count` - Metrics whose query doesn't compile, so every calculation fails\n* `unchecked_metric_count` - Metrics whose query the check couldn't compile, because they read data that the reader can't query or the compile failed for a reason other than the metric\n* `flag_split` - The feature flag's variants with their rollout percentages, in words\n* `baseline_variant` - The key of the variant that the analysis compares the others with, or null when the analysis picks one\n* `other_running_experiment_count` - Other experiments that run on the same feature flag and are not archived\n* `assigned_outside_count` - Users or groups who got a variant from a call that the flag service didn't evaluate and that is no local evaluation, such as a bootstrapped value. Read only while a running experiment's feature flag has a 0% rollout\n* `other_draft_experiment_count` - Other draft experiments on the same feature flag that are not archived\n* `filters_test_accounts` - Whether the counts leave out internal and test users, because the experiment applies the test account filters\n* `left_out_row_count` - Rows of the warehouse-native exposure query that the exposures leave out, for any reason\n* `unknown_variant_row_count` - Rows of the warehouse-native exposure query whose variant is none of the experiment's variants\n* `empty_id_row_count` - Rows of the warehouse-native exposure query whose entity_id is empty\n* `pre_exposure_days` - Days before each user's first exposure that the CUPED adjustment reads the primary metric in\n* `pre_exposure_difference_percentage` - A variant's difference from the control on the primary metric in the pre_exposure_days before each user's first exposure, relative to the control, with its sign\n* `pre_exposure_p_value` - P-value of Welch's test that a variant and the control had the same mean of the primary metric before exposure. In the check's values, the smallest across the variants\n* `cuped_shift_percentage` - Percentage points that the CUPED adjustment adds to a variant's difference from the control on the primary metric, with its sign"
           },
           "threshold": {
             "type": "number",
@@ -273713,10 +274026,11 @@
       },
       "ExperimentHealthRuleTestEnum": {
         "enum": [
-          "chi_squared"
+          "chi_squared",
+          "welch"
         ],
         "type": "string",
-        "description": "* `chi_squared` - Chi-squared goodness-of-fit test"
+        "description": "* `chi_squared` - Chi-squared goodness-of-fit test\n* `welch` - Welch's test of two means"
       },
       "ExperimentHealthSetup": {
         "type": "object",
@@ -273872,10 +274186,14 @@
           "filters_test_accounts",
           "left_out_row_count",
           "unknown_variant_row_count",
-          "empty_id_row_count"
+          "empty_id_row_count",
+          "pre_exposure_days",
+          "pre_exposure_difference_percentage",
+          "pre_exposure_p_value",
+          "cuped_shift_percentage"
         ],
         "type": "string",
-        "description": "* `exposed_count` - Users or groups exposed since launch, as the exposure criteria count them, including those exposed to multiple variants\n* `compared_count` - Exposed users or groups in the variants that the sample ratio test compares, without those exposed to multiple variants\n* `multiple_variant_count` - Users or groups exposed to more than one variant\n* `multiple_variant_percentage` - multiple_variant_count as a share of exposed_count\n* `multiple_variant_handling` - What the results do with users exposed to more than one variant: exclude or first_seen\n* `p_value` - P-value of the sample ratio test\n* `since_launch_hours` - Hours since launch\n* `exposed_without_test_account_filter_count` - Users or groups that the exposure criteria count without the test account filters\n* `kept_by_test_account_filter_percentage` - exposed_count as a share of exposed_without_test_account_filter_count\n* `unserved_exposed_count` - Users or groups first exposed after the day of the feature flag's last save, in a variant that the flag doesn't serve since that save\n* `unserved_exposed_percentage` - unserved_exposed_count as a share of the users or groups first exposed after that day\n* `only_count_matured_users` - Whether \"Require completed conversion or retention window\" is on\n* `primary_metric_count` - Primary metrics of the experiment\n* `secondary_metric_count` - Secondary metrics of the experiment\n* `waiting_metric_count` - Of the primary metrics, those whose conversion or retention window hasn't passed for any user yet\n* `metric_count` - Metrics that the calculation computes\n* `completed_metric_count` - Metrics whose result of the latest calculation the page shows\n* `failed_metric_count` - Metrics whose latest calculation failed\n* `calculated_at` - When the latest calculation of the metrics finished\n* `flag_active` - Whether the feature flag is enabled\n* `flag_deleted` - Whether the feature flag is deleted\n* `flag_rolled_out` - Whether a release condition of the feature flag rolls out to more than 0%\n* `shipped_variant` - The key of the variant that the feature flag serves to everyone, or null when it serves more than one\n* `flag_last_called_at` - When PostHog last recorded a call of the feature flag\n* `flag_called` - Whether PostHog has recorded a call of the feature flag\n* `since_start_hours` - Hours since the experiment's start date, which can be earlier than the launch\n* `daily_calculation_ends_at` - When the daily calculation stops covering the experiment, a fixed number of days after its start date\n* `events_billing_limit_reached` - Whether the organization reached its billing limit for product analytics, so that PostHog drops the project's product analytics events\n* `events_billing_limit_ends_at` - When PostHog stops dropping the project's product analytics events, unless the limit lifts earlier\n* `feature_flags_billing_limit_reached` - Whether the organization reached its billing limit for feature flags, so that PostHog returns no flags to the project's flag requests\n* `feature_flags_billing_limit_ends_at` - When PostHog returns flags to the project's flag requests again, unless the limit lifts earlier\n* `metric_name` - The name of a metric\n* `metric_role` - Whether a metric is primary or secondary\n* `ratio_side` - The side of a ratio metric, numerator or denominator, or null for the other metric types\n* `sample_count` - Users or groups in a metric's results, across the variants\n* `planned_sample_count` - Users or groups that the running time estimate needs to detect its minimum detectable effect\n* `data_hours` - Hours of data that a metric's latest calculation holds since launch, within the metric's conversion window\n* `variant` - The key of a variant\n* `difference_percentage` - A variant's difference from the control on the primary metric, relative to the control, with its sign\n* `detectable_difference_percentage` - The smallest difference from the control that the variant's sample can reliably detect, relative to the control\n* `significant` - Whether a variant's difference from the control is significant\n* `significant_since_at` - Since when every result of the primary metric, up to the current one, shows a variant as significant. With more than one significant variant, the earliest date\n* `forced_condition_count` - Release conditions of the feature flag that serve a fixed variant through a variant override\n* `matched_count` - Users or groups that a release condition served since traffic_since_at, without those forced to a variant that has 0% in the split\n* `variant_matched_count` - Of matched_count, the users or groups who got the variant. Estimated from the split for those assigned at random\n* `forced_count` - Users or groups that a release condition with a variant override served\n* `forced_percentage` - forced_count as a share of variant_matched_count\n* `traffic_since_at` - The start of the window that matched_count counts: 7 days ago, or the launch or the flag's last save if later\n* `history_since_at` - The start of the feature flag's history that the check reads: the experiment's start date, which can be earlier than the launch\n* `change_count` - Changes of the feature flag since history_since_at of the kind that the check looks for, such as split changes\n* `changed_at` - When a change of the feature flag was saved\n* `before_exposure` - Whether a change of the feature flag was saved before anyone was exposed, so it moved nobody. Null when unknown\n* `changed_setting` - The flag setting that a change of the bucketing changed, as the flag page names it\n* `before` - What a change of the feature flag changed, as it was before the change, in words\n* `after` - What a change of the feature flag changed, as it was after the change, in words\n* `before_filters` - The feature flag's release conditions before a change, as the flag stores them: an object with the groups and the aggregation_group_type_index of its filters. Null when they don't fit the size limit of the check's rows. The flag's history shows them in full\n* `after_filters` - The feature flag's release conditions after a change, as the flag stores them, like before_filters\n* `flag_service_call_percentage` - Of the feature flag's calls since traffic_since_at that returned a variant, the share that the flag service evaluated. Only these calls name the release condition that served them, so local evaluation and bootstrapped values count in no condition\n* `cohort_count` - Cohorts that the exposure criteria filter on\n* `dynamic_cohort_count` - Of cohort_count, the dynamic cohorts, whose members the results read at the time of the calculation\n* `event` - The name of an event that the check looked up\n* `event_received` - Whether the project has received the event. Null when PostHog keeps no record of the event name\n* `invalid_metric_count` - Metrics whose query doesn't compile, so every calculation fails\n* `unchecked_metric_count` - Metrics whose query the check couldn't compile, because they read data that the reader can't query or the compile failed for a reason other than the metric\n* `flag_split` - The feature flag's variants with their rollout percentages, in words\n* `baseline_variant` - The key of the variant that the analysis compares the others with, or null when the analysis picks one\n* `other_running_experiment_count` - Other experiments that run on the same feature flag and are not archived\n* `assigned_outside_count` - Users or groups who got a variant from a call that the flag service didn't evaluate and that is no local evaluation, such as a bootstrapped value. Read only while a running experiment's feature flag has a 0% rollout\n* `other_draft_experiment_count` - Other draft experiments on the same feature flag that are not archived\n* `filters_test_accounts` - Whether the counts leave out internal and test users, because the experiment applies the test account filters\n* `left_out_row_count` - Rows of the warehouse-native exposure query that the exposures leave out, for any reason\n* `unknown_variant_row_count` - Rows of the warehouse-native exposure query whose variant is none of the experiment's variants\n* `empty_id_row_count` - Rows of the warehouse-native exposure query whose entity_id is empty"
+        "description": "* `exposed_count` - Users or groups exposed since launch, as the exposure criteria count them, including those exposed to multiple variants\n* `compared_count` - Exposed users or groups in the variants that the sample ratio test compares, without those exposed to multiple variants\n* `multiple_variant_count` - Users or groups exposed to more than one variant\n* `multiple_variant_percentage` - multiple_variant_count as a share of exposed_count\n* `multiple_variant_handling` - What the results do with users exposed to more than one variant: exclude or first_seen\n* `p_value` - P-value of the sample ratio test\n* `since_launch_hours` - Hours since launch\n* `exposed_without_test_account_filter_count` - Users or groups that the exposure criteria count without the test account filters\n* `kept_by_test_account_filter_percentage` - exposed_count as a share of exposed_without_test_account_filter_count\n* `unserved_exposed_count` - Users or groups first exposed after the day of the feature flag's last save, in a variant that the flag doesn't serve since that save\n* `unserved_exposed_percentage` - unserved_exposed_count as a share of the users or groups first exposed after that day\n* `only_count_matured_users` - Whether \"Require completed conversion or retention window\" is on\n* `primary_metric_count` - Primary metrics of the experiment\n* `secondary_metric_count` - Secondary metrics of the experiment\n* `waiting_metric_count` - Of the primary metrics, those whose conversion or retention window hasn't passed for any user yet\n* `metric_count` - Metrics that the calculation computes\n* `completed_metric_count` - Metrics whose result of the latest calculation the page shows\n* `failed_metric_count` - Metrics whose latest calculation failed\n* `calculated_at` - When the latest calculation of the metrics finished\n* `flag_active` - Whether the feature flag is enabled\n* `flag_deleted` - Whether the feature flag is deleted\n* `flag_rolled_out` - Whether a release condition of the feature flag rolls out to more than 0%\n* `shipped_variant` - The key of the variant that the feature flag serves to everyone, or null when it serves more than one\n* `flag_last_called_at` - When PostHog last recorded a call of the feature flag\n* `flag_called` - Whether PostHog has recorded a call of the feature flag\n* `since_start_hours` - Hours since the experiment's start date, which can be earlier than the launch\n* `daily_calculation_ends_at` - When the daily calculation stops covering the experiment, a fixed number of days after its start date\n* `events_billing_limit_reached` - Whether the organization reached its billing limit for product analytics, so that PostHog drops the project's product analytics events\n* `events_billing_limit_ends_at` - When PostHog stops dropping the project's product analytics events, unless the limit lifts earlier\n* `feature_flags_billing_limit_reached` - Whether the organization reached its billing limit for feature flags, so that PostHog returns no flags to the project's flag requests\n* `feature_flags_billing_limit_ends_at` - When PostHog returns flags to the project's flag requests again, unless the limit lifts earlier\n* `metric_name` - The name of a metric\n* `metric_role` - Whether a metric is primary or secondary\n* `ratio_side` - The side of a ratio metric, numerator or denominator, or null for the other metric types\n* `sample_count` - Users or groups in a metric's results, across the variants\n* `planned_sample_count` - Users or groups that the running time estimate needs to detect its minimum detectable effect\n* `data_hours` - Hours of data that a metric's latest calculation holds since launch, within the metric's conversion window\n* `variant` - The key of a variant\n* `difference_percentage` - A variant's difference from the control on the primary metric, relative to the control, with its sign\n* `detectable_difference_percentage` - The smallest difference from the control that the variant's sample can reliably detect, relative to the control\n* `significant` - Whether a variant's difference from the control is significant\n* `significant_since_at` - Since when every result of the primary metric, up to the current one, shows a variant as significant. With more than one significant variant, the earliest date\n* `forced_condition_count` - Release conditions of the feature flag that serve a fixed variant through a variant override\n* `matched_count` - Users or groups that a release condition served since traffic_since_at, without those forced to a variant that has 0% in the split\n* `variant_matched_count` - Of matched_count, the users or groups who got the variant. Estimated from the split for those assigned at random\n* `forced_count` - Users or groups that a release condition with a variant override served\n* `forced_percentage` - forced_count as a share of variant_matched_count\n* `traffic_since_at` - The start of the window that matched_count counts: 7 days ago, or the launch or the flag's last save if later\n* `history_since_at` - The start of the feature flag's history that the check reads: the experiment's start date, which can be earlier than the launch\n* `change_count` - Changes of the feature flag since history_since_at of the kind that the check looks for, such as split changes\n* `changed_at` - When a change of the feature flag was saved\n* `before_exposure` - Whether a change of the feature flag was saved before anyone was exposed, so it moved nobody. Null when unknown\n* `changed_setting` - The flag setting that a change of the bucketing changed, as the flag page names it\n* `before` - What a change of the feature flag changed, as it was before the change, in words\n* `after` - What a change of the feature flag changed, as it was after the change, in words\n* `before_filters` - The feature flag's release conditions before a change, as the flag stores them: an object with the groups and the aggregation_group_type_index of its filters. Null when they don't fit the size limit of the check's rows. The flag's history shows them in full\n* `after_filters` - The feature flag's release conditions after a change, as the flag stores them, like before_filters\n* `flag_service_call_percentage` - Of the feature flag's calls since traffic_since_at that returned a variant, the share that the flag service evaluated. Only these calls name the release condition that served them, so local evaluation and bootstrapped values count in no condition\n* `cohort_count` - Cohorts that the exposure criteria filter on\n* `dynamic_cohort_count` - Of cohort_count, the dynamic cohorts, whose members the results read at the time of the calculation\n* `event` - The name of an event that the check looked up\n* `event_received` - Whether the project has received the event. Null when PostHog keeps no record of the event name\n* `invalid_metric_count` - Metrics whose query doesn't compile, so every calculation fails\n* `unchecked_metric_count` - Metrics whose query the check couldn't compile, because they read data that the reader can't query or the compile failed for a reason other than the metric\n* `flag_split` - The feature flag's variants with their rollout percentages, in words\n* `baseline_variant` - The key of the variant that the analysis compares the others with, or null when the analysis picks one\n* `other_running_experiment_count` - Other experiments that run on the same feature flag and are not archived\n* `assigned_outside_count` - Users or groups who got a variant from a call that the flag service didn't evaluate and that is no local evaluation, such as a bootstrapped value. Read only while a running experiment's feature flag has a 0% rollout\n* `other_draft_experiment_count` - Other draft experiments on the same feature flag that are not archived\n* `filters_test_accounts` - Whether the counts leave out internal and test users, because the experiment applies the test account filters\n* `left_out_row_count` - Rows of the warehouse-native exposure query that the exposures leave out, for any reason\n* `unknown_variant_row_count` - Rows of the warehouse-native exposure query whose variant is none of the experiment's variants\n* `empty_id_row_count` - Rows of the warehouse-native exposure query whose entity_id is empty\n* `pre_exposure_days` - Days before each user's first exposure that the CUPED adjustment reads the primary metric in\n* `pre_exposure_difference_percentage` - A variant's difference from the control on the primary metric in the pre_exposure_days before each user's first exposure, relative to the control, with its sign\n* `pre_exposure_p_value` - P-value of Welch's test that a variant and the control had the same mean of the primary metric before exposure. In the check's values, the smallest across the variants\n* `cuped_shift_percentage` - Percentage points that the CUPED adjustment adds to a variant's difference from the control on the primary metric, with its sign"
       },
       "ExperimentHoldout": {
         "type": "object",
@@ -283390,6 +283708,50 @@
         "required": [
           "key",
           "rollout_percentage"
+        ]
+      },
+      "FeatureFlagReplicationLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "ID of the link."
+          },
+          "source_project": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReplicationLinkProject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project that sends flags. Null when you can't access it."
+          },
+          "target_project": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ReplicationLinkProject"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project that receives flags. Null when you can't access it."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When the projects were linked."
+          }
+        },
+        "required": [
+          "created_at",
+          "id",
+          "source_project",
+          "target_project"
         ]
       },
       "FeatureFlagRequestTypeEnum": {
@@ -332175,6 +332537,10 @@
             "type": "string",
             "description": "Warehouse username that ran the query. Blank when it cannot be resolved."
           },
+          "principal": {
+            "type": "string",
+            "description": "Label of the login that ran the query, the same as the principal in query history. Falls back to the user when the control plane does not report one."
+          },
           "source": {
             "type": "string",
             "description": "Client-reported source of the query, such as a tool name. Blank when not set."
@@ -335387,7 +335753,8 @@
           "keyword_gap",
           "spend_without_conversions",
           "striking_distance",
-          "keyword_tracking"
+          "keyword_tracking",
+          "conversion_mismatch"
         ],
         "title": "MarketingAnalyticsRecommendationRule",
         "type": "string"
@@ -343433,7 +343800,7 @@
             "items": {
               "$ref": "#/components/schemas/ModelChoice"
             },
-            "description": "Every model a PostHog Code run may use, read from the PostHog model catalog."
+            "description": "Every model a run may use, newest catalogue from the LLM gateway. Empty when the gateway is unreachable."
           }
         },
         "required": [
@@ -393542,6 +393909,10 @@
             "type": "string",
             "description": "SQL text of the query."
           },
+          "internal": {
+            "type": "boolean",
+            "description": "True for a query PostHog ran itself to list tables."
+          },
           "estimated_cost_usd": {
             "type": "string",
             "format": "decimal",
@@ -393560,6 +393931,7 @@
           "error_type",
           "estimated_cost_usd",
           "id",
+          "internal",
           "logical_bytes_scanned",
           "principal",
           "principal_label",
@@ -419130,7 +419502,7 @@
                 "$ref": "#/components/schemas/RecommendationRuleEnum"
               }
             ],
-            "description": "The rule that produced the recommendation.\n\n* `budget_constrained` - Budget Constrained\n* `brand_leak` - Brand Leak\n* `scale_campaign` - Scale Campaign\n* `review_campaign` - Review Campaign\n* `policy_limited` - Policy Limited\n* `brand_overlap` - Brand Overlap\n* `content_gap` - Content Gap\n* `keyword_gap` - Keyword Gap\n* `spend_without_conversions` - Spend Without Conversions\n* `striking_distance` - Striking Distance\n* `keyword_tracking` - Keyword Tracking"
+            "description": "The rule that produced the recommendation.\n\n* `budget_constrained` - Budget Constrained\n* `brand_leak` - Brand Leak\n* `scale_campaign` - Scale Campaign\n* `review_campaign` - Review Campaign\n* `policy_limited` - Policy Limited\n* `brand_overlap` - Brand Overlap\n* `content_gap` - Content Gap\n* `keyword_gap` - Keyword Gap\n* `spend_without_conversions` - Spend Without Conversions\n* `striking_distance` - Striking Distance\n* `keyword_tracking` - Keyword Tracking\n* `conversion_mismatch` - Conversion Mismatch"
           },
           "source_type": {
             "allOf": [
@@ -419309,10 +419681,11 @@
           "keyword_gap",
           "spend_without_conversions",
           "striking_distance",
-          "keyword_tracking"
+          "keyword_tracking",
+          "conversion_mismatch"
         ],
         "type": "string",
-        "description": "* `budget_constrained` - Budget Constrained\n* `brand_leak` - Brand Leak\n* `scale_campaign` - Scale Campaign\n* `review_campaign` - Review Campaign\n* `policy_limited` - Policy Limited\n* `brand_overlap` - Brand Overlap\n* `content_gap` - Content Gap\n* `keyword_gap` - Keyword Gap\n* `spend_without_conversions` - Spend Without Conversions\n* `striking_distance` - Striking Distance\n* `keyword_tracking` - Keyword Tracking"
+        "description": "* `budget_constrained` - Budget Constrained\n* `brand_leak` - Brand Leak\n* `scale_campaign` - Scale Campaign\n* `review_campaign` - Review Campaign\n* `policy_limited` - Policy Limited\n* `brand_overlap` - Brand Overlap\n* `content_gap` - Content Gap\n* `keyword_gap` - Keyword Gap\n* `spend_without_conversions` - Spend Without Conversions\n* `striking_distance` - Striking Distance\n* `keyword_tracking` - Keyword Tracking\n* `conversion_mismatch` - Conversion Mismatch"
       },
       "RecommendationSourceTypeEnum": {
         "enum": [
@@ -422500,6 +422873,23 @@
         ],
         "title": "ReplayVisionScannerFindingSignalExtra",
         "type": "object"
+      },
+      "ReplicationLinkProject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "ID of the project."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the project."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "Repo": {
         "type": "object",
@@ -498844,7 +499234,7 @@
                 "$ref": "#/components/schemas/LoginKindEnum"
               }
             ],
-            "description": "Whether this is the root login, a project login, or another login. Only project logins can be changed.\n\n* `root` - Root\n* `project_reader` - Project, read only\n* `project_user` - Project, read and write\n* `other` - Other"
+            "description": "Whether this is the root login, a project login, or another login. Every login except root can be changed.\n\n* `root` - Root\n* `project_reader` - Project, read only\n* `project_user` - Project, read and write\n* `other` - Other"
           },
           "team_id": {
             "type": [
@@ -498890,6 +499280,10 @@
               "null"
             ],
             "description": "Bytes billed to the login in the last 30 days. Null when the activity is unknown."
+          },
+          "works_with_trino": {
+            "type": "boolean",
+            "description": "Whether the login can sign in to the warehouse's Trino endpoint. Project logins cannot yet."
           }
         },
         "required": [
@@ -498901,7 +499295,8 @@
           "scope_label",
           "team_id",
           "updated_at",
-          "username"
+          "username",
+          "works_with_trino"
         ]
       },
       "WarehouseLoginCredential": {
@@ -509667,6 +510062,13 @@
           "status"
         ]
       },
+      "WizardNotebookArtifactTypeEnum": {
+        "enum": [
+          "notebook"
+        ],
+        "type": "string",
+        "description": "* `notebook` - Notebook"
+      },
       "WizardProgram": {
         "type": "object",
         "properties": {
@@ -510099,13 +510501,21 @@
           },
           {
             "$ref": "#/components/schemas/WizardRunPullRequestArtifact"
+          },
+          {
+            "$ref": "#/components/schemas/WizardRunNotebookArtifact"
+          },
+          {
+            "$ref": "#/components/schemas/WizardRunSpendProjectionArtifact"
           }
         ],
         "discriminator": {
           "propertyName": "artifact_type",
           "mapping": {
             "git_diff": "#/components/schemas/WizardRunGitDiffArtifact",
-            "pull_request": "#/components/schemas/WizardRunPullRequestArtifact"
+            "pull_request": "#/components/schemas/WizardRunPullRequestArtifact",
+            "notebook": "#/components/schemas/WizardRunNotebookArtifact",
+            "spend_projection": "#/components/schemas/WizardRunSpendProjectionArtifact"
           }
         }
       },
@@ -510296,6 +510706,74 @@
         "type": "string",
         "description": "* `git_diff` - git_diff"
       },
+      "WizardRunNotebookArtifact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "description": "Unique ID of the run artifact."
+          },
+          "team_id": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Project that owns the run artifact."
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "description": "Wizard run that produced the artifact."
+          },
+          "artifact_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WizardNotebookArtifactTypeEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "Format of the changes produced by the run.\n\n* `notebook` - Notebook"
+          },
+          "short_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Short ID of the notebook the run created."
+          },
+          "dashboard_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true,
+            "description": "IDs of the dashboards the run created in the project."
+          },
+          "insight_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true,
+            "description": "IDs of the insights the run created in the project."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "Time when the artifact was stored."
+          }
+        },
+        "required": [
+          "artifact_type",
+          "created_at",
+          "dashboard_ids",
+          "id",
+          "insight_ids",
+          "run_id",
+          "short_id",
+          "team_id"
+        ]
+      },
       "WizardRunPullRequestArtifact": {
         "type": "object",
         "properties": {
@@ -510410,6 +510888,89 @@
         ],
         "type": "string",
         "description": "* `pull_request` - pull_request"
+      },
+      "WizardRunSpendProjectionArtifact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "description": "Unique ID of the run artifact."
+          },
+          "team_id": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Project that owns the run artifact."
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "description": "Wizard run that produced the artifact."
+          },
+          "artifact_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WizardSpendProjectionArtifactTypeEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "Format of the changes produced by the run.\n\n* `spend_projection` - Spend projection"
+          },
+          "currency": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Currency of every amount. Always USD."
+          },
+          "baseline_monthly": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true,
+            "description": "Projected monthly bill of the organization before the changes."
+          },
+          "saving_monthly": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WizardSpendRange"
+              }
+            ],
+            "readOnly": true,
+            "description": "Projected monthly saving if every recommendation ships."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WizardSpendProjectionItem"
+            },
+            "readOnly": true,
+            "description": "Recommendations ordered by saving, largest first."
+          },
+          "priced_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "Time when the savings were priced."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "Time when the artifact was stored."
+          }
+        },
+        "required": [
+          "artifact_type",
+          "baseline_monthly",
+          "created_at",
+          "currency",
+          "id",
+          "items",
+          "priced_at",
+          "run_id",
+          "saving_monthly",
+          "team_id"
+        ]
       },
       "WizardRunStageEnum": {
         "enum": [
@@ -510731,6 +511292,116 @@
         ],
         "type": "string",
         "description": "* `in-cli` - In the terminal\n* `deep-link` - In the app"
+      },
+      "WizardSpendProjectionArtifactTypeEnum": {
+        "enum": [
+          "spend_projection"
+        ],
+        "type": "string",
+        "description": "* `spend_projection` - Spend projection"
+      },
+      "WizardSpendProjectionItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Stable ID of the recommendation within the run."
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true,
+            "description": "What to change, in one line."
+          },
+          "billing_type": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Billed product or add-on the change reduces."
+          },
+          "unit": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Billable unit of the volume, such as events."
+          },
+          "volume_before": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true,
+            "description": "Measured monthly volume before the change."
+          },
+          "volume_after": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WizardSpendRange"
+              }
+            ],
+            "readOnly": true,
+            "description": "Expected monthly volume after the change."
+          },
+          "saving_monthly": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WizardSpendRange"
+              }
+            ],
+            "readOnly": true,
+            "description": "Monthly saving in USD, priced from the organization's billing tiers."
+          },
+          "evidence": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The measurement the saving is based on."
+          },
+          "tradeoff": {
+            "type": "string",
+            "readOnly": true,
+            "description": "What the customer gives up with the change."
+          },
+          "effort": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Kind of work the change takes. One of `code`, `setting` or `billing`."
+          },
+          "fixed_in": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Where the change is made. `pr` for the pull request, `notebook` for the notebook."
+          }
+        },
+        "required": [
+          "billing_type",
+          "effort",
+          "evidence",
+          "fixed_in",
+          "id",
+          "saving_monthly",
+          "title",
+          "tradeoff",
+          "unit",
+          "volume_after",
+          "volume_before"
+        ]
+      },
+      "WizardSpendRange": {
+        "type": "object",
+        "properties": {
+          "low": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true,
+            "description": "Lower end of the range."
+          },
+          "high": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true,
+            "description": "Upper end of the range."
+          }
+        },
+        "required": [
+          "high",
+          "low"
+        ]
       },
       "WizardTaskDTO": {
         "type": "object",
@@ -523577,6 +524248,9 @@
       "name": "external_data_sources"
     },
     {
+      "name": "feature_flag_replication_links"
+    },
+    {
       "name": "feature_flag_request_usage"
     },
     {
@@ -524128,6 +524802,7 @@
         "external_data_destinations",
         "external_data_schemas",
         "external_data_sources",
+        "feature_flag_replication_links",
         "feature_flag_request_usage",
         "feature_flags",
         "feature_request_product_areas",
