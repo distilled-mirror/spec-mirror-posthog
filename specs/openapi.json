@@ -135636,6 +135636,15 @@
           },
           {
             "in": "query",
+            "name": "for_you_first",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Put the reports `view=for_you` returns before every other report, each part in the requested order. Lets a client that shows a For you group page through it before the rest. Defaults to false."
+          },
+          {
+            "in": "query",
             "name": "has_implementation_pr",
             "schema": {
               "type": "boolean"
@@ -139731,7 +139740,7 @@
     "/api/projects/{project_id}/signals/reports/search/": {
       "get": {
         "operationId": "signals_reports_search",
-        "description": "Rank the project's inbox reports by how well they match a query, best match first. A hybrid search merges keyword matches on the title and summary with semantic matches on the report's meaning. Reports older than 3 months can match on keywords only. Returns at most 25 results, with no total count and no pages: rephrase the query for different results.",
+        "description": "Rank the project's inbox reports by how well they match a query, best match first. A hybrid search merges keyword matches on the title and summary with semantic matches on the report's meaning. Covers reports created in the last 30 days unless `created_after` sets an earlier start. Reports older than 3 months can match on keywords only. Returns at most 25 results, with no total count and no pages: rephrase the query for different results.",
         "summary": "Search inbox reports",
         "parameters": [
           {
@@ -139741,7 +139750,7 @@
               "type": "string",
               "format": "date-time"
             },
-            "description": "ISO 8601 datetime. Keeps reports created at or after this time."
+            "description": "ISO 8601 datetime. Keeps reports created at or after this time. Defaults to 30 days ago. Pass an earlier time to search older reports."
           },
           {
             "in": "query",
@@ -176984,7 +176993,7 @@
     "/api/projects/{project_id}/web_analytics_achievements/record_visit/": {
       "post": {
         "operationId": "web_analytics_achievements_record_visit",
-        "description": "Idempotently records that the requesting user opened Web analytics today (team-local date) and refreshes the user's per-user achievement tracks. Intended to be called once per session.",
+        "description": "Idempotently records that the requesting user opened Web analytics today (team-local date) and, unless recompute_achievements is false, refreshes the user's per-user achievement tracks. Intended to be called once per session.",
         "summary": "Record a Web analytics visit",
         "parameters": [
           {
@@ -176993,6 +177002,32 @@
         ],
         "tags": [
           "web_analytics_achievements"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVisitRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVisitRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordVisitRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "web_analytics:read"
+            ]
+          }
         ],
         "responses": {
           "200": {
@@ -185243,7 +185278,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -185816,7 +185851,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "answers": {
             "type": "integer",
@@ -186049,7 +186084,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -186201,7 +186236,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -186363,7 +186398,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "checks": {
             "type": "integer",
@@ -186405,7 +186440,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "mode": {
             "allOf": [
@@ -186463,7 +186498,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "domain": {
             "type": "string",
@@ -186490,7 +186525,7 @@
         "properties": {
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "positive": {
             "type": "integer",
@@ -186540,7 +186575,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "checks": {
             "type": "integer",
@@ -186874,7 +186909,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           }
         },
         "required": [
@@ -186901,7 +186936,7 @@
           },
           "engine": {
             "type": "string",
-            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'claude-no-search' and 'openai-no-search' answer from training data alone, without web search."
+            "description": "Answer engine that ran the prompt, for example 'claude-web-search' or 'openai-web-search'. 'openai-no-search' answers from training data alone, without web search."
           },
           "topic": {
             "type": "string",
@@ -188052,13 +188087,33 @@
             "format": "double",
             "description": "The same share for the window before. Null without answers."
           },
+          "sentiment_scored": {
+            "type": "integer",
+            "description": "Answers in the current window that name the brand and have a sentiment for it: the base of 'positive_share', 'neutral_share' and 'negative_share'."
+          },
           "positive_share": {
             "type": [
               "number",
               "null"
             ],
             "format": "double",
-            "description": "The share (0-1) of scored answers naming the brand whose sentences about it were positive. Null when none of them was scored yet."
+            "description": "Share (0-1) of the scored answers naming the brand whose sentences about it were positive. Null when none of them was scored yet."
+          },
+          "neutral_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share (0-1) of the scored answers naming the brand whose sentences about it were neutral. Null when none of them was scored yet."
+          },
+          "negative_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share (0-1) of the scored answers naming the brand whose sentences about it were negative. Null when none of them was scored yet."
           }
         },
         "required": [
@@ -188068,8 +188123,11 @@
           "head_to_head",
           "is_target",
           "name",
+          "negative_share",
+          "neutral_share",
           "positive_share",
           "previous_visibility",
+          "sentiment_scored",
           "visibility"
         ]
       },
@@ -204568,6 +204626,44 @@
             "readOnly": true,
             "description": "How many research runs in a row failed, when they push next_research_at back. From the second failed run, each failure doubles the gap to the next scheduled run, up to 28 days. A completed run ends the backoff. Null when the schedule is not backing off."
           },
+          "research_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AutoresearchPipelineResearchModeEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "What the next scheduled research run is. search: the agent's full search, on the explore and maintain schedule. refresh: a run that only refits the champion on fresh data, with 1 iteration, every research_interval_days. waiting_for_outcomes: no scheduled research until the champion has realized results. needs_attention: no scheduled research until a person looks. In every mode a live pipeline keeps scoring, and a champion that cannot score still gets a rescue run.\n\n* `search` - Search\n* `refresh` - Refresh\n* `waiting_for_outcomes` - Waiting for outcomes\n* `needs_attention` - Needs attention"
+          },
+          "research_mode_source": {
+            "readOnly": true,
+            "description": "Who set research_mode: agent (a training run's verdict, which the backend's evidence supported), backend (PostHog moved the pipeline back to search) or person. Null until the mode first changes.\n\n* `backend` - Backend\n* `agent` - Agent\n* `person` - Person",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AutoresearchPipelineResearchModeSourceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "research_mode_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Why research_mode was set: the agent's verdict reason, or the backend's reason for moving back to search. Null when a person set it, or before the mode first changed."
+          },
+          "research_mode_changed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When research_mode last changed. Null before the mode first changed."
+          },
           "not_promoted_reason": {
             "type": [
               "string",
@@ -204786,6 +204882,10 @@
           "people_scored",
           "research_backoff_failed_runs",
           "research_interval_days",
+          "research_mode",
+          "research_mode_changed_at",
+          "research_mode_reason",
+          "research_mode_source",
           "status",
           "target_definition",
           "target_event",
@@ -204944,6 +205044,14 @@
             "description": "Reasoning effort for the training agent, such as 'low', 'medium' or 'high'. It must be one the model supports, and without agent_model it is checked against the default model. Null or omitted uses the autoresearch default, medium. Higher effort costs more per training run.",
             "maxLength": 20
           },
+          "research_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AutoresearchPipelineResearchModeEnum"
+              }
+            ],
+            "description": "Update only. What the next scheduled research run is: 'search' (the agent's full search, which costs a full run of iterations_per_run), 'refresh' (only refit the current model on fresh data, 1 iteration per run) or 'needs_attention' (no scheduled research until a person changes it). 'waiting_for_outcomes' cannot be set by a person. A mode you set is never changed by the agent or by PostHog, except that 'search' hands the choice back to the agent's verdicts from the next run.\n\n* `search` - Search\n* `refresh` - Refresh\n* `waiting_for_outcomes` - Waiting for outcomes\n* `needs_attention` - Needs attention"
+          },
           "success_auc": {
             "type": [
               "number",
@@ -204973,6 +205081,25 @@
         "required": [
           "name"
         ]
+      },
+      "AutoresearchPipelineResearchModeEnum": {
+        "enum": [
+          "search",
+          "refresh",
+          "waiting_for_outcomes",
+          "needs_attention"
+        ],
+        "type": "string",
+        "description": "* `search` - Search\n* `refresh` - Refresh\n* `waiting_for_outcomes` - Waiting for outcomes\n* `needs_attention` - Needs attention"
+      },
+      "AutoresearchPipelineResearchModeSourceEnum": {
+        "enum": [
+          "backend",
+          "agent",
+          "person"
+        ],
+        "type": "string",
+        "description": "* `backend` - Backend\n* `agent` - Agent\n* `person` - Person"
       },
       "AutoresearchPipelineStatusEnum": {
         "enum": [
@@ -205387,7 +205514,7 @@
           },
           "kickoff_reason": {
             "readOnly": true,
-            "description": "Why the run started: explore (the first burst of daily runs), scheduled (the research interval), rescue (the champion cannot score) or manual (a person or an agent asked). Null for older runs.\n\n* `explore` - Explore\n* `scheduled` - Scheduled\n* `rescue` - Rescue\n* `manual` - Manual",
+            "description": "Why the run started: explore (the first burst of daily runs), scheduled (the research interval), refresh (the pipeline's research mode is refresh, so the run only refits the champion), rescue (the champion cannot score) or manual (a person or an agent asked). Null for older runs.\n\n* `explore` - Explore\n* `scheduled` - Scheduled\n* `rescue` - Rescue\n* `manual` - Manual\n* `refresh` - Refresh",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AutoresearchTrainingRunKickoffReasonEnum"
@@ -205490,7 +205617,7 @@
           },
           "verdict": {
             "readOnly": true,
-            "description": "The training agent's advice on what the pipeline's research should do next: continue, refresh_only, wait_for_outcomes or needs_attention. Evidence only; it does not change the schedule. Null when the agent gave none.\n\n* `continue` - Continue\n* `refresh_only` - Refresh only\n* `wait_for_outcomes` - Wait for outcomes\n* `needs_attention` - Needs attention",
+            "description": "The training agent's advice on what the pipeline's research should do next: continue, refresh_only, wait_for_outcomes or needs_attention. Advice: completion applies it to the pipeline's research mode only when the backend's evidence supports it (see verdict_applied). Null when the agent gave none.\n\n* `continue` - Continue\n* `refresh_only` - Refresh only\n* `wait_for_outcomes` - Wait for outcomes\n* `needs_attention` - Needs attention",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AutoresearchTrainingRunVerdictEnum"
@@ -205515,6 +205642,14 @@
             ],
             "readOnly": true,
             "description": "Days until the next research run, as the agent suggested it. Advice only. Null when not given."
+          },
+          "verdict_applied": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Whether completion applied the verdict to the pipeline's research mode. False when the run was started by hand or by an external agent (advice only), when a person set the mode, or when the backend's evidence did not support the verdict. Null when the run has no verdict, or completed before verdicts were applied."
           },
           "research_evidence": {
             "oneOf": [
@@ -205588,6 +205723,7 @@
           "summary",
           "task_url",
           "verdict",
+          "verdict_applied",
           "verdict_next_run_in_days",
           "verdict_reason"
         ]
@@ -205597,10 +205733,11 @@
           "explore",
           "scheduled",
           "rescue",
-          "manual"
+          "manual",
+          "refresh"
         ],
         "type": "string",
-        "description": "* `explore` - Explore\n* `scheduled` - Scheduled\n* `rescue` - Rescue\n* `manual` - Manual"
+        "description": "* `explore` - Explore\n* `scheduled` - Scheduled\n* `rescue` - Rescue\n* `manual` - Manual\n* `refresh` - Refresh"
       },
       "AutoresearchTrainingRunVerdictEnum": {
         "enum": [
@@ -223542,6 +223679,14 @@
             "writeOnly": true,
             "description": "The provider's API key, the same one you'd start the import with. It isn't stored.",
             "maxLength": 512
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "The same `settings` you'd start the import with, such as Mailgun's `region`."
           }
         },
         "required": [
@@ -228317,7 +228462,7 @@
             "description": "Short id of the report notebook you built for this run. Stored in the run summary only if the notebook exists in this project; an unknown id is dropped and does not fail the completion."
           },
           "verdict": {
-            "description": "Your advice on what this pipeline's research should do next: 'continue' (the search still finds gains or has more to try), 'refresh_only' (the search is finished; keep the model fresh with retrains), 'wait_for_outcomes' (nothing more can be learned until realized results arrive) or 'needs_attention' (the data or the definition has a problem that training cannot fix). The backend treats it as evidence and checks it against its own data. An unknown value is dropped and does not fail the completion.\n\n* `continue` - Continue\n* `refresh_only` - Refresh only\n* `wait_for_outcomes` - Wait for outcomes\n* `needs_attention` - Needs attention",
+            "description": "Your advice on what this pipeline's research should do next: 'continue' (the search still finds gains or has more to try), 'refresh_only' (the search is finished; keep the model fresh with retrains), 'wait_for_outcomes' (nothing more can be learned until realized results arrive) or 'needs_attention' (the data or the definition has a problem that training cannot fix). The backend checks it against its own data and sets the pipeline's research mode only when the data supports it, and never on a run started by hand or by an external agent. An unknown value is dropped and does not fail the completion.\n\n* `continue` - Continue\n* `refresh_only` - Refresh only\n* `wait_for_outcomes` - Wait for outcomes\n* `needs_attention` - Needs attention",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/AutoresearchTrainingRunVerdictEnum"
@@ -365570,6 +365715,14 @@
             "description": "Reasoning effort for the training agent, such as 'low', 'medium' or 'high'. It must be one the model supports, and without agent_model it is checked against the default model. Null or omitted uses the autoresearch default, medium. Higher effort costs more per training run.",
             "maxLength": 20
           },
+          "research_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AutoresearchPipelineResearchModeEnum"
+              }
+            ],
+            "description": "Update only. What the next scheduled research run is: 'search' (the agent's full search, which costs a full run of iterations_per_run), 'refresh' (only refit the current model on fresh data, 1 iteration per run) or 'needs_attention' (no scheduled research until a person changes it). 'waiting_for_outcomes' cannot be set by a person. A mode you set is never changed by the agent or by PostHog, except that 'search' hands the choice back to the agent's verdicts from the next run.\n\n* `search` - Search\n* `refresh` - Refresh\n* `waiting_for_outcomes` - Waiting for outcomes\n* `needs_attention` - Needs attention"
+          },
           "success_auc": {
             "type": [
               "number",
@@ -420584,6 +420737,16 @@
           "recorded_count"
         ]
       },
+      "RecordVisitRequest": {
+        "type": "object",
+        "properties": {
+          "recompute_achievements": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to refresh the user's achievement tracks after recording the visit. Defaults to true."
+          }
+        }
+      },
       "RecordVisitResponse": {
         "type": "object",
         "properties": {
@@ -455092,6 +455255,12 @@
             "readOnly": true,
             "description": "Why your personal ranking put this report where it is, when the list response's ranker is personal. Null when the language model did not rank the report, and for every other ranker."
           },
+          "suggested_reviewer_count": {
+            "type": "integer",
+            "readOnly": true,
+            "default": 0,
+            "description": "How many reviewers the report's newest reviewer suggestion names."
+          },
           "monitoring_summary": {
             "oneOf": [
               {
@@ -455174,6 +455343,7 @@
           "startup_failure",
           "status",
           "suggested_prompts",
+          "suggested_reviewer_count",
           "summary",
           "summary_lead",
           "suppression_explanation",
