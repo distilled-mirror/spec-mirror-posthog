@@ -317064,10 +317064,11 @@
         "enum": [
           "project",
           "default",
-          "code"
+          "code",
+          "project_setting"
         ],
         "type": "string",
-        "description": "* `project` - Project\n* `default` - Default\n* `code` - Code"
+        "description": "* `project` - Project\n* `default` - Default\n* `code` - Code\n* `project_setting` - Project Setting"
       },
       "LimitTypeEnum": {
         "enum": [
@@ -377713,6 +377714,13 @@
             "minimum": 0,
             "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
           },
+          "combine_messages": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a run's messages to the same Slack channel or member go out as one post, up to five messages a post. Null uses the default, which is on. Each message still counts toward `max_messages_per_day`."
+          },
           "spend_limit_usd": {
             "type": [
               "number",
@@ -377721,7 +377729,7 @@
             "format": "double",
             "minimum": 0.01,
             "exclusiveMaximum": 100000000,
-            "description": "The most this scout may spend in its window, in USD. Null means no limit. The limit is soft: it is checked before each run starts, so one run can take the scout over it. Set it together with `spend_limit_window`, or set both to null."
+            "description": "The most this scout may spend in its window, in USD. Null means no limit. The limit is soft: it is checked before each run starts and never during a run, so the scout can go over it by the cost of one run. Set it together with `spend_limit_window`, or set both to null."
           },
           "spend_limit_window": {
             "description": "The rolling window `spend_limit_usd` covers: `day` (the last 24 hours), `week` (the last 7 days), or `month` (the last 30 days). Set it together with `spend_limit_usd`, or set both to null.\n\n* `day` - Day\n* `week` - Week\n* `month` - Month",
@@ -389823,7 +389831,7 @@
                 "$ref": "#/components/schemas/LimitSourceEnum"
               }
             ],
-            "description": "Where max_training_runs_per_day comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code"
+            "description": "Where max_training_runs_per_day comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable. project_setting: the training spend cap this project chose, below the staff ceiling.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code\n* `project_setting` - Project Setting"
           },
           "max_iterations_per_run_source": {
             "allOf": [
@@ -389831,7 +389839,7 @@
                 "$ref": "#/components/schemas/LimitSourceEnum"
               }
             ],
-            "description": "Where max_iterations_per_run comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code"
+            "description": "Where max_iterations_per_run comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable. project_setting: the training spend cap this project chose, below the staff ceiling.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code\n* `project_setting` - Project Setting"
           },
           "max_live_pipelines_source": {
             "allOf": [
@@ -389839,7 +389847,7 @@
                 "$ref": "#/components/schemas/LimitSourceEnum"
               }
             ],
-            "description": "Where max_live_pipelines comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code"
+            "description": "Where max_live_pipelines comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable. project_setting: the training spend cap this project chose, below the staff ceiling.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code\n* `project_setting` - Project Setting"
           },
           "max_training_spend_usd_per_month_source": {
             "allOf": [
@@ -389847,7 +389855,7 @@
                 "$ref": "#/components/schemas/LimitSourceEnum"
               }
             ],
-            "description": "Where max_training_spend_usd_per_month comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code"
+            "description": "Where max_training_spend_usd_per_month comes from. project: an override for this project. default: the fleet-wide default. code: the built-in default, because no override is set or no override was readable. project_setting: the training spend cap this project chose, below the staff ceiling.\n\n* `project` - Project\n* `default` - Default\n* `code` - Code\n* `project_setting` - Project Setting"
           }
         },
         "required": [
@@ -456778,6 +456786,14 @@
             "readOnly": true,
             "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
           },
+          "combine_messages": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Whether a run's messages to the same Slack channel or member go out as one post, up to five messages a post. Null uses the default, which is on. Each message still counts toward `max_messages_per_day`."
+          },
           "message_cap": {
             "type": "integer",
             "readOnly": true,
@@ -456802,7 +456818,7 @@
             "minimum": 0.01,
             "exclusiveMaximum": 100000000,
             "readOnly": true,
-            "description": "The most this scout may spend in its window, in USD. Null means no limit. The limit is soft: it is checked before each run starts, so one run can take the scout over it. Set it together with `spend_limit_window`, or set both to null."
+            "description": "The most this scout may spend in its window, in USD. Null means no limit. The limit is soft: it is checked before each run starts and never during a run, so the scout can go over it by the cost of one run. Set it together with `spend_limit_window`, or set both to null."
           },
           "spend_limit_window": {
             "readOnly": true,
@@ -457000,6 +457016,7 @@
         "required": [
           "allowed_mcp_tools",
           "auto_pause_exempt",
+          "combine_messages",
           "consecutive_failure_count",
           "created_at",
           "custom_image_id",
@@ -457136,6 +457153,13 @@
             "maximum": 32767,
             "minimum": 0,
             "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
+          },
+          "combine_messages": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a run's messages to the same Slack channel or member go out as one post, up to five messages a post. Null uses the default, which is on. Each message still counts toward `max_messages_per_day`."
           },
           "lifecycle_locked": {
             "type": "boolean",
@@ -457324,6 +457348,13 @@
             "maximum": 32767,
             "minimum": 0,
             "description": "Messages this scout may send in any 24 hours. Null uses the project default, 0 stops sending. At most the project ceiling. Changing it needs skill editor access."
+          },
+          "combine_messages": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a run's messages to the same Slack channel or member go out as one post, up to five messages a post. Null uses the default, which is on. Each message still counts toward `max_messages_per_day`."
           },
           "lifecycle_locked": {
             "type": "boolean",
