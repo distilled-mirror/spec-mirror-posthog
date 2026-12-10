@@ -7839,6 +7839,61 @@
         ]
       }
     },
+    "/api/organizations/{organization_id}/members/in_other_organizations/": {
+      "get": {
+        "operationId": "members_in_other_list",
+        "description": "Members of this organization who also belong to at least one other organization. Admins and owners only, on plans with member governance.",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The initial index from which to return the results.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/OrganizationIdPath"
+          }
+        ],
+        "tags": [
+          "organizations",
+          "members"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "organization_member:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedUserBasicList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "platform_features"
+        ]
+      }
+    },
     "/api/organizations/{organization_id}/members/project_access/": {
       "get": {
         "operationId": "members_project_access_retrieve",
@@ -36926,7 +36981,7 @@
             "description": "The arguments failed the tool's schema."
           },
           "403": {
-            "description": "The provider or tool is not declared in the canvas's capabilities, connectors are not enabled for the team, or the caller is a sandbox."
+            "description": "The provider or tool is not declared in the canvas's capabilities, connectors are not enabled for the team, the canvas is isolated for this viewer, or the caller is a sandbox."
           }
         },
         "x-product": [
@@ -37997,6 +38052,48 @@
           },
           "503": {
             "description": "Canvas source storage is temporarily unavailable."
+          }
+        },
+        "x-product": [
+          "canvas"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/canvases/{id}/send_access/": {
+      "get": {
+        "operationId": "canvases_send_access_check",
+        "description": "Check, before the canvas host captures an event, that the canvas may pass data on for this viewer.\n\nThe host captures events itself, so it asks here first. State, actions, tools and agent\nrequests apply the same rule on their own endpoints.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A UUID string identifying this canvas.",
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "canvases"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "canvas:read"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The canvas may capture events for this viewer."
+          },
+          "403": {
+            "description": "The canvas is isolated for this viewer, or the caller is a sandbox. It can still read data and keep the viewer's own state."
           }
         },
         "x-product": [
@@ -45204,7 +45301,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Free-text search. A numeric value (optionally prefixed with `#`) matches a ticket number exactly; otherwise matches against the customer's name or email, the email subject, or message content (case-insensitive, partial match)."
+            "description": "Free-text search. A numeric value (optionally prefixed with `#`) matches a ticket number exactly. Otherwise the text is split into words, and a ticket matches when every word appears in the customer's name or email, the email subject, or a message (case-insensitive, partial match, any order). Punctuation and words shorter than 3 characters are ignored when a longer word is present. Only the first 8 remaining words are used."
           },
           {
             "in": "query",
@@ -46568,7 +46665,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Free-text search. A numeric value (optionally prefixed with `#`) matches a ticket number exactly; otherwise matches against the customer's name or email, the email subject, or message content (case-insensitive, partial match)."
+            "description": "Free-text search. A numeric value (optionally prefixed with `#`) matches a ticket number exactly. Otherwise the text is split into words, and a ticket matches when every word appears in the customer's name or email, the email subject, or a message (case-insensitive, partial match, any order). Punctuation and words shorter than 3 characters are ignored when a longer word is present. Only the first 8 remaining words are used."
           }
         ],
         "tags": [
@@ -50116,6 +50213,9 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "The version can't be saved under today's limits, such as a long description."
           },
           "403": {
             "description": "The board is built in or managed from code, so it cannot change here."
@@ -88267,6 +88367,120 @@
           },
           "404": {
             "description": "Not found"
+          }
+        },
+        "x-product": [
+          "feature_flags"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/flag_windows/": {
+      "get": {
+        "operationId": "flag_windows_list",
+        "description": "The flag edits whose errors look suspicious and wait for a verdict, oldest first.",
+        "summary": "List suspicious flag windows",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "flag_windows"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "feature_flag:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagWindowList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Only the flag rollback scout reads and judges flag windows."
+          }
+        },
+        "x-product": [
+          "feature_flags"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/flag_windows/{id}/record_verdict/": {
+      "post": {
+        "operationId": "flag_windows_record_verdict_create",
+        "description": "Closes the suspicious window with your verdict and the reversibility of the edit.",
+        "summary": "Record the verdict on a suspicious flag window",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "flag_windows"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagWindowVerdict"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagWindowVerdict"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagWindowVerdict"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "feature_flag:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagWindow"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "description": "Only the flag rollback scout reads and judges flag windows."
+          },
+          "404": {
+            "description": "No window with this ID in the project."
+          },
+          "409": {
+            "description": "The window is not waiting for a verdict."
           }
         },
         "x-product": [
@@ -142665,6 +142879,59 @@
         ]
       }
     },
+    "/api/projects/{project_id}/signals/scout/configs/publish_handover/": {
+      "get": {
+        "operationId": "signals_scout_config_publish_handover",
+        "description": "A scout runs as the author of the latest version of its skill. Return the scouts on this project whose runs start acting as the caller, with their current write access, report actions and custom image, once the caller publishes a new version of `skill_name`. Read-only.",
+        "summary": "Preview which scouts a skill publish hands over",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "skill_name",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Name of the skill the caller is about to publish a new version of.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "signal_scout:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "signal_scout:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoutPublishHandover"
+                }
+              }
+            },
+            "description": "Scouts that would start acting as the caller."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
     "/api/projects/{project_id}/signals/scout/configs/sync/": {
       "post": {
         "operationId": "signals_scout_config_sync",
@@ -169915,7 +170182,7 @@
       },
       "post": {
         "operationId": "visual_review_repos_create",
-        "description": "Create a new repo.",
+        "description": "Create a new repo. The project's GitHub integration must cover it, and no other project may have it.",
         "parameters": [
           {
             "$ref": "#/components/parameters/ProjectIdPath"
@@ -169961,6 +170228,32 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "No GitHub integration, or the integration does not cover a repo with this id and name."
+          },
+          "409": {
+            "description": "Another project already has this repo."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "GitHub rate limit. See Retry-After."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "GitHub failed to look up the repo."
           }
         },
         "x-product": [
@@ -170068,6 +170361,9 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "description": "A baseline file path is not a relative .yml or .yaml path in the repo."
           }
         },
         "x-product": [
@@ -170937,6 +171233,16 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "CI ran in a GitHub repository that the repo does not follow"
           }
         },
         "x-product": [
@@ -171581,6 +171887,16 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "The run is from a GitHub repository that the repo no longer follows"
           }
         },
         "x-product": [
@@ -172106,6 +172422,16 @@
               }
             },
             "description": "Repo not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "CI ran in a GitHub repository that the repo does not follow"
           },
           "502": {
             "content": {
@@ -234385,6 +234711,13 @@
       "CreateRunInput": {
         "type": "object",
         "properties": {
+          "github_repo_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub repository ID of the repository CI runs in (`GITHUB_REPOSITORY_ID` in GitHub Actions). A repo refuses a run from a GitHub repository it does not follow, with a 409."
+          },
           "repo_id": {
             "type": "string",
             "format": "uuid"
@@ -289111,6 +289444,201 @@
           "results"
         ]
       },
+      "FlagWindow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The window ID, to pass to `flag-windows-verdict-create`."
+          },
+          "flag_id": {
+            "type": "integer",
+            "description": "The ID of the feature flag."
+          },
+          "flag_key": {
+            "type": "string",
+            "description": "The key of the feature flag."
+          },
+          "activity_log_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The activity log entry of the edit that the window watches."
+          },
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the edit happened. Errors before it are not its errors."
+          },
+          "suspicious_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the score found the errors suspicious."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The score of levels 2, 4 and 5 at the latest hour, or null when level 1 alone made it suspicious."
+          },
+          "config_before": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlagWindowConfig"
+              }
+            ],
+            "description": "The flag before the edit."
+          },
+          "config_after": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlagWindowConfig"
+              }
+            ],
+            "description": "The flag after the edit."
+          }
+        },
+        "required": [
+          "activity_log_id",
+          "config_after",
+          "config_before",
+          "edited_at",
+          "flag_id",
+          "flag_key",
+          "id",
+          "score",
+          "suspicious_at"
+        ]
+      },
+      "FlagWindowConfig": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Whether the flag was enabled."
+          },
+          "key": {
+            "type": "string",
+            "description": "The flag key."
+          },
+          "filters": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FeatureFlagFiltersSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The release conditions of the flag."
+          },
+          "bucketing_identifier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the flag hashes to assign a value, or null for the distinct ID."
+          },
+          "ensure_experience_continuity": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a person keeps their value when they log in."
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "Whether the flag was deleted."
+          }
+        },
+        "required": [
+          "active",
+          "bucketing_identifier",
+          "deleted",
+          "ensure_experience_continuity",
+          "filters",
+          "key"
+        ]
+      },
+      "FlagWindowList": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlagWindow"
+            },
+            "description": "The suspicious windows, oldest first."
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "FlagWindowReversibilityEnum": {
+        "enum": [
+          "reversible",
+          "irreversible",
+          "unknown"
+        ],
+        "type": "string",
+        "description": "* `reversible` - Reversible\n* `irreversible` - Irreversible\n* `unknown` - Unknown"
+      },
+      "FlagWindowVerdict": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlagWindowVerdictEnum"
+              }
+            ],
+            "description": "`report` when the edit explains the errors, `dismiss` when something else does or nothing does.\n\n* `report` - Report\n* `dismiss` - Dismiss"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The evidence for the verdict, and the other changes in the period you checked.",
+            "maxLength": 4000
+          },
+          "reversibility": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlagWindowReversibilityEnum"
+              }
+            ],
+            "description": "Whether turning the edit back undoes what the gated code did. `unknown` when in doubt.\n\n* `reversible` - Reversible\n* `irreversible` - Irreversible\n* `unknown` - Unknown"
+          },
+          "reversibility_reason": {
+            "type": "string",
+            "description": "The code paths you read, and what makes a revert safe or unsafe.",
+            "maxLength": 4000
+          },
+          "analyzed_commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The commit SHA of the code you read, or null when you read no code.",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "reason",
+          "reversibility",
+          "reversibility_reason",
+          "verdict"
+        ]
+      },
+      "FlagWindowVerdictEnum": {
+        "enum": [
+          "report",
+          "dismiss"
+        ],
+        "type": "string",
+        "description": "* `report` - Report\n* `dismiss` - Dismiss"
+      },
       "FlakinessEntry": {
         "type": "object",
         "properties": {
@@ -293783,6 +294311,23 @@
           "full_name",
           "id",
           "name"
+        ]
+      },
+      "GitHubRepoName": {
+        "type": "object",
+        "properties": {
+          "external_id": {
+            "type": "integer",
+            "description": "GitHub repository ID."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "The repository's `owner/name` on GitHub."
+          }
+        },
+        "required": [
+          "external_id",
+          "full_name"
         ]
       },
       "GitHubReposRefreshResponse": {
@@ -298569,11 +299114,24 @@
             "type": "string",
             "format": "date-time",
             "description": "The time this feed ranks as of. Send it back with later pages."
+          },
+          "highlight_count": {
+            "type": "integer",
+            "description": "How many items across every page carry a finding (`embedding_pick`), so a reader can be told how many highlights the window holds. Padding rows are not counted. 0 on later pages, which repeat the first page's window."
+          },
+          "highlight_counts_by_scanner": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "`highlight_count` split by scanner id. A scanner with no highlights is left out. Empty on later pages."
           }
         },
         "required": [
           "as_of",
           "has_more",
+          "highlight_count",
+          "highlight_counts_by_scanner",
           "results"
         ]
       },
@@ -347690,6 +348248,13 @@
               "null"
             ],
             "description": "Pull request the commit belongs to, if any. Only logged."
+          },
+          "github_repo_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub repository ID of the repository CI runs in. A repo refuses a report from a GitHub repository it does not follow, with a 409."
           }
         },
         "required": [
@@ -353319,6 +353884,10 @@
               "null"
             ],
             "description": "When True, logins, signups, and invites for this organization are restricted to email addresses on its verified domains."
+          },
+          "enforce_exclusive_membership": {
+            "type": "boolean",
+            "description": "When True and the organization has member governance, its members can't belong to any other organization."
           },
           "members_can_invite": {
             "type": [
@@ -363012,6 +363581,41 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UploadedMedia"
+            }
+          }
+        }
+      },
+      "PaginatedUserBasicList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?offset=400&limit=100"
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?offset=200&limit=100"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserBasic"
             }
           }
         }
@@ -376046,6 +376650,10 @@
             ],
             "description": "When True, logins, signups, and invites for this organization are restricted to email addresses on its verified domains."
           },
+          "enforce_exclusive_membership": {
+            "type": "boolean",
+            "description": "When True and the organization has member governance, its members can't belong to any other organization."
+          },
           "members_can_invite": {
             "type": [
               "boolean",
@@ -380504,7 +381112,7 @@
             "items": {
               "$ref": "#/components/schemas/TraceReviewScoreWrite"
             },
-            "description": "Full desired score set for this review. Omit scorers you want to leave blank."
+            "description": "Full desired score set for this review. Omit scorers you want to leave blank. Scores of scorers you can't view stay as they are and can't be included."
           },
           "queue_id": {
             "type": [
@@ -380898,7 +381506,8 @@
             ],
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "Baseline file path per run type, with `default` for the rest. Each path is relative to the repo root, ends in `.yml` or `.yaml`, and stays outside `.github/`."
           },
           "enable_pr_comments": {
             "type": [
@@ -381279,6 +381888,14 @@
               "null"
             ],
             "readOnly": true
+          },
+          "can_create_organization": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Whether this user can create a new organization. Null unless the user is the requesting user."
           },
           "active_realtime_notification_types": {
             "type": "array",
@@ -395086,6 +395703,13 @@
             "type": "integer",
             "description": "Pull request whose merge the lift waits for."
           },
+          "github_repo_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub repository ID of the repository the pull request is in. Null means the repo's own `repo_external_id`. Look the name up in the repo's `github_repos`."
+          },
           "expected_hash": {
             "type": "string",
             "description": "Content hash a default-branch run must render, against a baseline entry with the same hash, for the lift to apply."
@@ -395310,6 +395934,13 @@
       "QuarantineSourceRun": {
         "type": "object",
         "properties": {
+          "github_repo_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub repository ID of the repository the pull request is in. Null means the repo's own `repo_external_id`. Look the name up in the repo's `github_repos`."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -395504,7 +396135,7 @@
               "null"
             ],
             "additionalProperties": true,
-            "description": "Dashboard variables by name, as `{name: {values: [...], all?: true}}`. PromQL fills in `$name`, SQL reads `{variables.name}` as a value, and a query node sets each SQL variable it declares with that `code_name`. Entries keyed by SQL variable ID, as `/query` takes in `variables_override`, pass through as they are."
+            "description": "Dashboard variables by name, as `{name: {values: [...], all?: true, isNull?: true}}`. PromQL fills in `$name`, SQL reads `{variables.name}` as a value (`isNull` binds NULL), and a query node sets each SQL variable it declares with that `code_name`. Entries keyed by SQL variable ID, as `/query` takes in `variables_override`, pass through as they are."
           },
           "interval": {
             "type": "string",
@@ -425006,6 +425637,13 @@
       "Repo": {
         "type": "object",
         "properties": {
+          "github_repos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitHubRepoName"
+            },
+            "description": "Every GitHub repository the repo followed. A run, history entry or lift request names its repository by `github_repo_id`, so links to its pull request use the right name."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -435926,10 +436564,19 @@
               "null"
             ],
             "description": "Last affected line; null for a single line."
+          },
+          "side": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewLineSideEnum"
+              }
+            ],
+            "description": "Which file the line numbers belong to: 'RIGHT' for the head file, 'LEFT' for the base file, when the finding is about lines the pull request removes.\n\n* `RIGHT` - Head\n* `LEFT` - Base"
           }
         },
         "required": [
           "end",
+          "side",
           "start"
         ]
       },
@@ -436247,6 +436894,14 @@
         ],
         "type": "string",
         "description": "* `resolving` - Resolving\n* `stopped` - Stopped\n* `completed` - Completed"
+      },
+      "ReviewLineSideEnum": {
+        "enum": [
+          "RIGHT",
+          "LEFT"
+        ],
+        "type": "string",
+        "description": "* `RIGHT` - Head\n* `LEFT` - Base"
       },
       "ReviewModeEnum": {
         "enum": [
@@ -439344,6 +439999,13 @@
                 "type": "null"
               }
             ]
+          },
+          "github_repo_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub repository ID of the repository the pull request is in. Null means the repo's own `repo_external_id`. Look the name up in the repo's `github_repos`."
           },
           "progress": {
             "oneOf": [
@@ -445200,6 +445862,44 @@
         "type": "string",
         "description": "* `rows` - Rows\n* `no_rows` - No Rows\n* `false_value` - False Value\n* `query_error` - Query Error"
       },
+      "ScoutPublishHandover": {
+        "type": "object",
+        "properties": {
+          "scouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoutPublishHandoverScout"
+            },
+            "description": "Scouts whose runs start acting as the caller once the caller publishes a new version of the skill. They keep their write access, report actions and custom image. Empty when the skill backs no scout, or when its runs already act as the caller."
+          }
+        },
+        "required": [
+          "scouts"
+        ]
+      },
+      "ScoutPublishHandoverScout": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Scout config id."
+          },
+          "skill_name": {
+            "type": "string",
+            "description": "Skill the scout runs."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Name shown in the UI. Empty when the scout uses its default name."
+          }
+        },
+        "required": [
+          "display_name",
+          "id",
+          "skill_name"
+        ]
+      },
       "ScoutReport": {
         "type": "object",
         "description": "One report a scanner's scout filed. Enough to read it in Replay Vision; the inbox owns the\nfull record (status, priority, reviewers, run trail).",
@@ -448446,24 +449146,21 @@
             "description": "build: replace PostHog with their own system. self_host: run PostHog on their own infrastructure. Defaults to build. Use self_host only when the user asks about self-hosting.\n\n* `build` - Build their own\n* `self_host` - Self-host PostHog"
           },
           "events_per_month": {
-            "type": "integer",
-            "maximum": 1000000000000000,
+            "type": "number",
             "minimum": 0,
-            "format": "int64",
+            "maximum": 1000000000000000,
             "description": "Events a month. Omit to use this billing period's projected events from the organization's bill."
           },
           "recordings_per_month": {
-            "type": "integer",
-            "maximum": 1000000000000000,
+            "type": "number",
             "minimum": 0,
-            "format": "int64",
+            "maximum": 1000000000000000,
             "description": "Web and mobile recordings a month. Omit to use the projected recordings from the bill."
           },
           "feature_flag_requests_per_month": {
-            "type": "integer",
-            "maximum": 1000000000000000,
+            "type": "number",
             "minimum": 0,
-            "format": "int64",
+            "maximum": 1000000000000000,
             "description": "Feature flag requests a month. Omit to use the projected requests from the bill."
           },
           "retention_months": {
@@ -448587,6 +449284,13 @@
             "maximum": 10,
             "minimum": 1,
             "description": "How many times the compute of an anonymous event an event with person processing needs. Defaults to 2, a planning figure. Pass the team's own figure when they have one."
+          },
+          "prepaid_credit_discount": {
+            "type": "number",
+            "format": "double",
+            "maximum": 0.99,
+            "minimum": 0,
+            "description": "The discount the organization got on its prepaid credits, as a share: 0.2 for 20%. The bill shows usage before this discount, so without it the PostHog cost of an organization that pays with discounted credits is too high. When the caveats say the organization pays with prepaid credits, ask the user for the discount and pass it."
           }
         }
       },
@@ -452589,7 +453293,7 @@
               "string",
               "null"
             ],
-            "description": "Earliest start time of the recordings, as an ISO date or a relative offset like '-30d'. Providing this narrows the lookup and speeds up the request; defaults to the project's recording retention period."
+            "description": "Earliest start time of the recordings, as an ISO date or a relative offset like '-30d'. Recordings that started before it are not deleted. When omitted, every recording that has not expired can be deleted."
           }
         },
         "required": [
@@ -464311,6 +465015,13 @@
                 "type": "null"
               }
             ]
+          },
+          "github_repo_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub repository ID of the repository the pull request is in. Null means the repo's own `repo_external_id`. Look the name up in the repo's `github_repos`."
           },
           "run_id": {
             "type": "string",
@@ -482609,6 +483320,15 @@
             "readOnly": true,
             "description": "Trust signal indicating whether the ticket's claimed identity was attested by the server (widget HMAC, SPF-authenticated email, or a signature-validated platform webhook). True when verified, false when assessed but not attested, null when unknown (e.g. created before this signal existed)."
           },
+          "verified_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email",
+            "readOnly": true,
+            "description": "Email that a signed identity claim verified for a widget ticket. Null when no claim verified an email, and on other channels. The email in anonymous_traits is verified only when it equals this value."
+          },
           "ai_resolved": {
             "type": "boolean"
           },
@@ -482897,6 +483617,7 @@
           "unread_team_count",
           "updated_at",
           "user_access_level",
+          "verified_email",
           "zendesk_ticket_id"
         ]
       },
@@ -483788,7 +484509,7 @@
           },
           "search": {
             "type": "string",
-            "description": "Free-text search. A numeric value matches a ticket number exactly; otherwise matches the customer's name or email, the email subject, or message content.",
+            "description": "Free-text search. A numeric value matches a ticket number exactly. Otherwise the text is split into words, and a ticket matches when every word appears in the customer's name or email, the email subject, or a message, in any order. Punctuation and words shorter than 3 characters are ignored when a longer word is present. Only the first 8 remaining words are used.",
             "maxLength": 200
           }
         }
@@ -488839,7 +489560,7 @@
               "$ref": "#/components/schemas/TraceReviewScore"
             },
             "readOnly": true,
-            "description": "Saved scorer values for this review."
+            "description": "Saved scorer values for this review. Scores of scorers you can't view are left out."
           },
           "team": {
             "type": "integer",
@@ -488880,7 +489601,7 @@
             "items": {
               "$ref": "#/components/schemas/TraceReviewScoreWrite"
             },
-            "description": "Full desired score set for this review. Omit scorers you want to leave blank."
+            "description": "Full desired score set for this review. Omit scorers you want to leave blank. Scores of scorers you can't view stay as they are and can't be included."
           },
           "queue_id": {
             "type": [
@@ -498453,6 +499174,14 @@
             ],
             "readOnly": true
           },
+          "can_create_organization": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Whether this user can create a new organization. Null unless the user is the requesting user."
+          },
           "active_realtime_notification_types": {
             "type": "array",
             "items": {
@@ -498481,6 +499210,7 @@
         },
         "required": [
           "active_realtime_notification_types",
+          "can_create_organization",
           "date_joined",
           "distinct_id",
           "email",
@@ -527891,6 +528621,9 @@
       "name": "flag_value"
     },
     {
+      "name": "flag_windows"
+    },
+    {
       "name": "groups"
     },
     {
@@ -528422,6 +529155,7 @@
         "file_system",
         "file_system_shortcut",
         "flag_value",
+        "flag_windows",
         "groups",
         "groups_types",
         "health_issues",
