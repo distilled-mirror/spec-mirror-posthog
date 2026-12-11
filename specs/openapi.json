@@ -4381,7 +4381,7 @@
     "/api/organizations/{organization_id}/context_layer/dreams/": {
       "get": {
         "operationId": "context_layer_dreams_list",
-        "description": "The active dreaming task, when present, plus every landed run newest first. A landed run is one merge commit `dream: <date>` whose body is the summary; its changes are on the detail read.",
+        "description": "The active dreaming task, when present, published dreams waiting for review, and every landed run newest first. A landed run is one merge commit `dream: <date>` whose body is the summary; its changes are on the detail read.",
         "summary": "List dream runs",
         "parameters": [
           {
@@ -4462,6 +4462,165 @@
           },
           "404": {
             "description": "No dream run at this sha, or the context layer is not enabled."
+          }
+        },
+        "x-product": [
+          "context_layer"
+        ]
+      }
+    },
+    "/api/organizations/{organization_id}/context_layer/dreams/pending/{pending_id}/": {
+      "get": {
+        "operationId": "context_layer_dreams_pending_retrieve",
+        "description": "A published dream waiting for review, with the per-file patches applying it would land.",
+        "summary": "Read a pending dream",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationIdPath"
+          },
+          {
+            "in": "path",
+            "name": "pending_id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "context_layer",
+          "context_layer"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "organization:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingDreamDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No pending dream with this id."
+          }
+        },
+        "x-product": [
+          "context_layer"
+        ]
+      }
+    },
+    "/api/organizations/{organization_id}/context_layer/dreams/pending/{pending_id}/apply/": {
+      "post": {
+        "operationId": "context_layer_dreams_pending_apply_create",
+        "description": "Land a reviewed dream as its night's `dream: <date>` merge commit.",
+        "summary": "Apply a pending dream",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationIdPath"
+          },
+          {
+            "in": "path",
+            "name": "pending_id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "context_layer",
+          "context_layer"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "organization:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextLayerStatus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LintError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No pending dream with this id."
+          },
+          "409": {
+            "description": "A page changed after the dream read it, so nothing landed and the dream no longer includes that page, or someone else is applying this dream."
+          }
+        },
+        "x-product": [
+          "context_layer"
+        ]
+      }
+    },
+    "/api/organizations/{organization_id}/context_layer/dreams/pending/{pending_id}/discard/": {
+      "post": {
+        "operationId": "context_layer_dreams_pending_discard_create",
+        "description": "The organization's context wiki: a git repo of Markdown pages hosted by PostHog.",
+        "summary": "Discard a pending dream",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationIdPath"
+          },
+          {
+            "in": "path",
+            "name": "pending_id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "context_layer",
+          "context_layer"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "organization:write"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "404": {
+            "description": "No pending dream with this id."
+          },
+          "409": {
+            "description": "Someone is applying this dream."
           }
         },
         "x-product": [
@@ -7516,6 +7675,28 @@
               "type": "string"
             },
             "description": "Match against member `first_name`, `last_name`, and `email`. Returns exact (case-insensitive substring) matches only; if no exact match exists, returns similar (fuzzy trigram — typos, prefix-as-you-type) matches instead. Each result's `search_match_type` is `exact` or `similar`. Capped at 200 characters."
+          },
+          {
+            "in": "query",
+            "name": "updated_after",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only return memberships updated after this timestamp."
+          },
+          {
+            "in": "query",
+            "name": "user_type",
+            "schema": {
+              "enum": [
+                "human",
+                "service_account"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Filter members by user type. Omit to include both humans and service accounts.\n\n* `human` - Human\n* `service_account` - Service account"
           }
         ],
         "tags": [
@@ -26658,7 +26839,7 @@
     "/api/projects/{project_id}/ai_observability/traces/metrics/": {
       "get": {
         "operationId": "ai_observability_traces_metrics_list",
-        "description": "Six metrics for the project's traces in a date range, each compared with the period right before it, and\nthe same metrics for each hour or day of the range.",
+        "description": "Six metrics for the project's traces in a date range, each compared with the period right before it, and\nthe same metrics for each bucket of the range: five minutes, an hour or a day, by the range's length.",
         "parameters": [
           {
             "in": "query",
@@ -40278,7 +40459,9 @@
                     "refused",
                     "cut",
                     "not_requested",
-                    "already_requested"
+                    "already_requested",
+                    "required",
+                    "not_required"
                   ]
                 },
                 {
@@ -40291,7 +40474,9 @@
                       "refused",
                       "cut",
                       "not_requested",
-                      "already_requested"
+                      "already_requested",
+                      "required",
+                      "not_required"
                     ]
                   }
                 }
@@ -40326,18 +40511,21 @@
               "enum": [
                 "sensitive",
                 "new_path",
+                "required",
+                "required_rule_change",
                 "largest_owner",
                 "diff_not_seen",
                 "cut_skipped",
                 "model_kept",
                 "model_cut",
                 "stamphog_approved",
-                "attested"
+                "attested",
+                "no_answer"
               ],
               "type": "string",
               "minLength": 1
             },
-            "description": "Keep only runs where an owner was kept or cut for this reason. With `owner`, that owner must have it.\n\n* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested"
+            "description": "Keep only runs where an owner was kept or cut for this reason. With `owner`, that owner must have it.\n\n* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `required` - Marked required in owners.yaml\n* `required_rule_change` - Approval rules changed\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested\n* `no_answer` - No answer from the model"
           },
           {
             "in": "query",
@@ -49903,7 +50091,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:read"
+              "board:read"
             ]
           }
         ],
@@ -49941,17 +50129,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BoardCreate"
+                "$ref": "#/components/schemas/BoardCreateRequest"
               }
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/BoardCreate"
+                "$ref": "#/components/schemas/BoardCreateRequest"
               }
             },
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/BoardCreate"
+                "$ref": "#/components/schemas/BoardCreateRequest"
               }
             }
           },
@@ -49960,7 +50148,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:write"
+              "board:write"
             ]
           }
         ],
@@ -49979,7 +50167,7 @@
             "description": "The document's schema version is unknown, or it is over the size limit."
           },
           "403": {
-            "description": "The document adds or changes a tile of a product you can't view."
+            "description": "The document adds or changes a tile of a product you can't view, or you can't manage access to the dashboard named in `copy_access_from_dashboard`, or Terraform manages this project's access rules."
           },
           "404": {
             "description": "No live board in this project has this uid, or dashboards v2 is off."
@@ -50014,7 +50202,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:read"
+              "board:read"
             ]
           }
         ],
@@ -50080,7 +50268,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:write"
+              "board:write"
             ]
           }
         ],
@@ -50135,7 +50323,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:write"
+              "board:write"
             ]
           }
         ],
@@ -50199,7 +50387,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:write"
+              "board:write"
             ]
           }
         ],
@@ -50256,7 +50444,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:write"
+              "board:write"
             ]
           }
         ],
@@ -50326,7 +50514,7 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "dashboard:read"
+              "board:read"
             ]
           }
         ],
@@ -53894,7 +54082,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "data_catalog:read"
+              "data_catalog:read",
+              "query:read"
             ]
           }
         ],
@@ -54474,7 +54663,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "data_catalog:read"
+              "data_catalog:read",
+              "query:read"
             ]
           }
         ],
@@ -54593,7 +54783,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "data_catalog:read"
+              "data_catalog:read",
+              "query:read"
             ]
           }
         ],
@@ -84384,7 +84575,7 @@
     "/api/projects/{project_id}/feature_flags/bulk_delete/": {
       "post": {
         "operationId": "feature_flags_bulk_delete_create",
-        "description": "Bulk delete feature flags by filter criteria or explicit IDs.\n\nAccepts either:\n- {\"filters\": {...}} - Same filter params as list endpoint (search, active, type, etc.)\n- {\"ids\": [...]} - Explicit list of flag IDs (no limit)\n\nReturns same format as bulk_delete for UI compatibility.\n\nConfig version 1 flags are deleted with batched updates, and cache invalidation\nruns once at the end. Config version 2 flags are deleted one at a time through\n``update_flag``. Each one bumps its ``version`` and commits on its own.",
+        "description": "Bulk delete feature flags by filter criteria or explicit IDs.\n\nAccepts either:\n- {\"filters\": {...}} - Same filter params as list endpoint (search, active, type, etc.)\n- {\"ids\": [...]} - Explicit list of flag IDs (no limit)\n\nReturns same format as bulk_delete for UI compatibility.\n\nConfig version 1 flags are deleted with batched updates, and cache invalidation\nruns once at the end. Config version 2 flags are deleted one at a time through\n``update_flag``. Each one bumps its ``version`` and commits on its own. When a disable\napproval policy is enabled, an enabled config version 1 flag is refused, because\ndeleting it turns it off. Delete it on its own to request approval.",
         "parameters": [
           {
             "$ref": "#/components/parameters/ProjectIdPath"
@@ -94751,57 +94942,6 @@
               }
             },
             "description": ""
-          }
-        },
-        "x-product": [
-          "cdp"
-        ]
-      }
-    },
-    "/api/projects/{project_id}/hog_functions/{id}/enable_backfills/": {
-      "post": {
-        "operationId": "hog_functions_enable_backfills_create",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "A UUID string identifying this hog function.",
-            "required": true
-          },
-          {
-            "$ref": "#/components/parameters/ProjectIdPath"
-          }
-        ],
-        "tags": [
-          "hog_functions",
-          "hog_functions"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HogFunction"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/HogFunction"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/HogFunction"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "No response body"
           }
         },
         "x-product": [
@@ -145585,12 +145725,14 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "signal_scout:read"
+              "signal_scout:read",
+              "inbox:read"
             ]
           },
           {
             "PersonalAPIKeyAuth": [
-              "signal_scout:read"
+              "signal_scout:read",
+              "inbox:read"
             ]
           }
         ],
@@ -145648,12 +145790,14 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "signal_scratchpad_internal:write"
+              "signal_scratchpad_internal:write",
+              "inbox:read"
             ]
           },
           {
             "PersonalAPIKeyAuth": [
-              "signal_scratchpad_internal:write"
+              "signal_scratchpad_internal:write",
+              "inbox:read"
             ]
           }
         ],
@@ -145724,13 +145868,15 @@
           {
             "PersonalAPIKeyAuth": [
               "signal_scout:write",
-              "llm_skill:write"
+              "llm_skill:write",
+              "inbox:read"
             ]
           },
           {
             "PersonalAPIKeyAuth": [
               "signal_scout:write",
-              "llm_skill:write"
+              "llm_skill:write",
+              "inbox:read"
             ]
           }
         ],
@@ -145790,12 +145936,14 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "signal_scratchpad_internal:write"
+              "signal_scratchpad_internal:write",
+              "inbox:read"
             ]
           },
           {
             "PersonalAPIKeyAuth": [
-              "signal_scratchpad_internal:write"
+              "signal_scratchpad_internal:write",
+              "inbox:read"
             ]
           }
         ],
@@ -146005,14 +146153,16 @@
             "PersonalAPIKeyAuth": [
               "llm_skill:write",
               "signal_scout:write",
-              "external_data_source:read"
+              "external_data_source:read",
+              "query:read"
             ]
           },
           {
             "PersonalAPIKeyAuth": [
               "llm_skill:write",
               "signal_scout:write",
-              "external_data_source:read"
+              "external_data_source:read",
+              "query:read"
             ]
           }
         ],
@@ -158627,6 +158777,15 @@
         "description": "Return the models a task run may use, with the reasoning efforts each one supports. Derived from the live LLM gateway catalogue, so a newly released model appears without a client change. An empty list means the gateway is unreachable — clients should fall back to their own default rather than treating it as 'no models exist'. Each model is marked with whether the project's plan allows it.",
         "summary": "List available models",
         "parameters": [
+          {
+            "in": "query",
+            "name": "include_unoffered",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also list the models a run may still use that no picker offers, such as older versions of a model family. Each row's `offered` field tells the two apart. Defaults to false."
+          },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
           }
@@ -190258,7 +190417,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "The object's resource type, for example `dashboard`.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "The object's resource type, for example `dashboard`.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "resource_id": {
             "type": "string",
@@ -190297,7 +190456,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "A resource type that supports rules on single objects.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "A resource type that supports rules on single objects.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "available_access_levels": {
             "type": "array",
@@ -209774,7 +209933,7 @@
                 "$ref": "#/components/schemas/BatchExportDestinationTypeEnum"
               }
             ],
-            "description": "A choice of supported BatchExportDestination types.\n\n* `AwsS3` - Aws S3\n* `S3Compatible` - S3 Compatible\n* `Snowflake` - Snowflake\n* `Postgres` - Postgres\n* `Redshift` - Redshift\n* `BigQuery` - Bigquery\n* `Databricks` - Databricks\n* `AzureBlob` - Azure Blob\n* `Workflows` - Workflows\n* `HTTP` - Http\n* `NoOp` - Noop\n* `FileDownload` - File Download"
+            "description": "A choice of supported BatchExportDestination types.\n\n* `AwsS3` - Aws S3\n* `S3Compatible` - S3 Compatible\n* `Snowflake` - Snowflake\n* `Postgres` - Postgres\n* `Redshift` - Redshift\n* `BigQuery` - Bigquery\n* `Databricks` - Databricks\n* `AzureBlob` - Azure Blob\n* `HTTP` - Http\n* `NoOp` - Noop\n* `FileDownload` - File Download"
           },
           "config": {
             "allOf": [
@@ -209897,13 +210056,12 @@
           "BigQuery",
           "Databricks",
           "AzureBlob",
-          "Workflows",
           "HTTP",
           "NoOp",
           "FileDownload"
         ],
         "type": "string",
-        "description": "* `AwsS3` - Aws S3\n* `S3Compatible` - S3 Compatible\n* `Snowflake` - Snowflake\n* `Postgres` - Postgres\n* `Redshift` - Redshift\n* `BigQuery` - Bigquery\n* `Databricks` - Databricks\n* `AzureBlob` - Azure Blob\n* `Workflows` - Workflows\n* `HTTP` - Http\n* `NoOp` - Noop\n* `FileDownload` - File Download"
+        "description": "* `AwsS3` - Aws S3\n* `S3Compatible` - S3 Compatible\n* `Snowflake` - Snowflake\n* `Postgres` - Postgres\n* `Redshift` - Redshift\n* `BigQuery` - Bigquery\n* `Databricks` - Databricks\n* `AzureBlob` - Azure Blob\n* `HTTP` - Http\n* `NoOp` - Noop\n* `FileDownload` - File Download"
       },
       "BatchExportIntervalEnum": {
         "enum": [
@@ -213016,13 +213174,17 @@
         "type": "string",
         "description": "* `x_frame_options` - x_frame_options\n* `frame_ancestors` - frame_ancestors"
       },
-      "BoardCreate": {
+      "BoardCreateRequest": {
         "type": "object",
         "properties": {
           "spec": {
             "type": "object",
             "additionalProperties": true,
             "description": "The board document, at most 1000000 bytes. `version` is its schema version, currently 2. It is upgraded to the current schema version before it is saved. Tiles are not checked, so a broken tile shows as an error tile, and unknown fields are kept."
+          },
+          "copy_access_from_dashboard": {
+            "type": "integer",
+            "description": "The id of a classic dashboard whose access rules the new board gets, written as rules on the board. You must be able to manage access to that dashboard. The board is created only if every rule is copied."
           }
         },
         "required": [
@@ -213035,7 +213197,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The board's row id. Object access rules on the `dashboard` resource use it."
+            "description": "The board's row id. Object access rules on the `board` resource use it."
           },
           "uid": {
             "type": "string",
@@ -213144,7 +213306,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The board's row id. Object access rules on the `dashboard` resource use it."
+            "description": "The board's row id. Object access rules on the `board` resource use it."
           },
           "uid": {
             "type": "string",
@@ -216613,6 +216775,11 @@
             "type": "array",
             "items": {},
             "description": "Feature flag IDs to look up keys for. Strings of digits are also accepted; any other value is reported in the response `warning` field and otherwise ignored."
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return soft-deleted flags, each with the key it had before it was deleted."
           }
         }
       },
@@ -226687,7 +226854,7 @@
           },
           "scope": {
             "readOnly": true,
-            "description": "'full', 'pinned' when an auto-approval asks only the owners of sensitive and new paths, or 'attested' when a verified policy attestation covers every changed file and the pull request already has a reviewer, so only the owners of sensitive and new paths are requested. Null while the record waits.\n\n* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested",
+            "description": "'full', 'pinned' when an auto-approval asks only the owners of sensitive and new paths, or 'attested' when a verified policy attestation covers every changed file and the pull request already has a reviewer, so only the owners of sensitive and new paths are requested. Null while the record waits.\n\n* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested\n* `owner_approval` - Owners whose approval the head needs",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/RoutingScopeEnum"
@@ -226828,6 +226995,29 @@
             "readOnly": true,
             "description": "Whether a clean PostHog Review run on a pull request that opened or was marked ready starts a silent auto-approval review of that head, whatever review_mode says. A silent review posts only an approval: any other verdict is stored and nothing is written to the pull request. Only for review_mode 'label' in a repository where PostHog Review runs automatic reviews: 'all' refuses it, and setting review_mode to 'all' turns it off. With routing_mode 'fallback', a head waits for that silent review before routing. Defaults to false."
           },
+          "owner_approval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerApprovalModeEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "Whether auto-approval posts the 'Owner approval' check on every pull request that is ready for review. The check reads the owners of the changed code from owners.yaml on the default branch, judges which of them must approve the head with the same model step as routing_mode, and passes once each of them approved. With owner_approval_scope 'kept_owners', owners of a sensitive path always must. 'off' (the default) posts nothing; 'observe' posts a neutral check that never blocks and asks nobody; 'enforce' waits for the required owners and asks them to review. A ruleset that requires the check makes it block merges. With owner_approval_scope 'kept_owners', 'enforce' needs routing_mode 'off', because the check asks the owners it waits for.\n\n* `off` - Off\n* `observe` - Observe\n* `enforce` - Enforce"
+          },
+          "owner_approval_scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerApprovalScopeEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "Whose approval the 'Owner approval' check waits for. Owners that owners.yaml marks `required` for a changed path count in both scopes, and the model never judges them. 'kept_owners' (the default) also waits for every other owner of the changed code that the model judges non-trivial. 'required_only' waits only for the required owners, asks no model, and works next to any routing_mode: routing keeps requesting the other owners.\n\n* `kept_owners` - Every owner the model keeps\n* `required_only` - Only owners marked required"
+          },
+          "owner_override_enabled": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether anyone in the project can override the 'Owner approval' check from Slack. When on, the Broadcast card for a pull request that auto-approval approved gets an Override button in its thread, and a press with a reason in the thread makes the check pass for the current head. Owners of a sensitive path can never be overridden. Turning it off also makes the check ignore overrides given before. It matters only with owner_approval 'enforce' and a Broadcast channel. Defaults to false."
+          },
           "broadcast_enabled": {
             "type": [
               "boolean",
@@ -226852,7 +227042,7 @@
               "null"
             ],
             "readOnly": true,
-            "description": "The caller's access level on the code review auto-approval resource, resolved for the team that owns this row. 'editor' can turn reviews on. 'manager' is required to turn them off or to change review_mode, trigger_label, routing_mode, routing_fork_labels, review_on_clean_external_review, broadcast_enabled, broadcast_slack_channel_id or broadcast_slack_channel_name."
+            "description": "The caller's access level on the code review auto-approval resource, resolved for the team that owns this row. 'editor' can turn reviews on. 'manager' is required to turn them off or to change review_mode, trigger_label, routing_mode, routing_fork_labels, review_on_clean_external_review, owner_approval, owner_approval_scope, owner_override_enabled, broadcast_enabled, broadcast_slack_channel_id or broadcast_slack_channel_name."
           },
           "created_at": {
             "type": "string",
@@ -226873,6 +227063,9 @@
           "enabled",
           "id",
           "installation_id",
+          "owner_approval",
+          "owner_approval_scope",
+          "owner_override_enabled",
           "repository",
           "review_mode",
           "review_on_clean_external_review",
@@ -226933,6 +227126,26 @@
           "review_on_clean_external_review": {
             "type": "boolean",
             "description": "Whether a clean PostHog Review run on a pull request that opened or was marked ready starts a silent auto-approval review of that head, whatever review_mode says. A silent review posts only an approval: any other verdict is stored and nothing is written to the pull request. Only for review_mode 'label' in a repository where PostHog Review runs automatic reviews: 'all' refuses it, and setting review_mode to 'all' turns it off. With routing_mode 'fallback', a head waits for that silent review before routing. Defaults to false."
+          },
+          "owner_approval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerApprovalModeEnum"
+              }
+            ],
+            "description": "Whether auto-approval posts the 'Owner approval' check on every pull request that is ready for review. The check reads the owners of the changed code from owners.yaml on the default branch, judges which of them must approve the head with the same model step as routing_mode, and passes once each of them approved. With owner_approval_scope 'kept_owners', owners of a sensitive path always must. 'off' (the default) posts nothing; 'observe' posts a neutral check that never blocks and asks nobody; 'enforce' waits for the required owners and asks them to review. A ruleset that requires the check makes it block merges. With owner_approval_scope 'kept_owners', 'enforce' needs routing_mode 'off', because the check asks the owners it waits for.\n\n* `off` - Off\n* `observe` - Observe\n* `enforce` - Enforce"
+          },
+          "owner_approval_scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerApprovalScopeEnum"
+              }
+            ],
+            "description": "Whose approval the 'Owner approval' check waits for. Owners that owners.yaml marks `required` for a changed path count in both scopes, and the model never judges them. 'kept_owners' (the default) also waits for every other owner of the changed code that the model judges non-trivial. 'required_only' waits only for the required owners, asks no model, and works next to any routing_mode: routing keeps requesting the other owners.\n\n* `kept_owners` - Every owner the model keeps\n* `required_only` - Only owners marked required"
+          },
+          "owner_override_enabled": {
+            "type": "boolean",
+            "description": "Whether anyone in the project can override the 'Owner approval' check from Slack. When on, the Broadcast card for a pull request that auto-approval approved gets an Override button in its thread, and a press with a reason in the thread makes the check pass for the current head. Owners of a sensitive path can never be overridden. Turning it off also makes the check ignore overrides given before. It matters only with owner_approval 'enforce' and a Broadcast channel. Defaults to false."
           },
           "broadcast_enabled": {
             "type": [
@@ -227031,7 +227244,7 @@
               }
             ],
             "readOnly": true,
-            "description": "Why the path pins its owner.\n\n* `sensitive` - Sensitive path\n* `new_path` - New path"
+            "description": "Why the path pins its owner.\n\n* `sensitive` - Sensitive path\n* `new_path` - New path\n* `required` - Required approver"
           },
           "path": {
             "type": "string",
@@ -227154,7 +227367,7 @@
               }
             ],
             "readOnly": true,
-            "description": "'full', 'pinned' when an auto-approval asked only the owners of sensitive and new paths, or 'attested' when a verified policy attestation covered every changed file and only the owners of sensitive and new paths were requested.\n\n* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested"
+            "description": "'full', 'pinned' when an auto-approval asked only the owners of sensitive and new paths, or 'attested' when a verified policy attestation covered every changed file and only the owners of sensitive and new paths were requested.\n\n* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested\n* `owner_approval` - Owners whose approval the head needs"
           },
           "fork": {
             "type": "boolean",
@@ -227267,7 +227480,7 @@
               }
             ],
             "readOnly": true,
-            "description": "'full', 'pinned' when an auto-approval asked only the owners of sensitive and new paths, or 'attested' when a verified policy attestation covered every changed file and only the owners of sensitive and new paths were requested.\n\n* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested"
+            "description": "'full', 'pinned' when an auto-approval asked only the owners of sensitive and new paths, or 'attested' when a verified policy attestation covered every changed file and only the owners of sensitive and new paths were requested.\n\n* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested\n* `owner_approval` - Owners whose approval the head needs"
           },
           "fork": {
             "type": "boolean",
@@ -227341,7 +227554,7 @@
               }
             ],
             "readOnly": true,
-            "description": "What the run did with the owner: 'requested', 'labeled' (a fork label instead of a request), 'refused' (GitHub refused the request or the label), 'cut', 'not_requested' (auto-approval approved, and routing would have asked this owner without the approval; on an older run whose llm_skipped is 'stamphog_approved', or on an 'attested' run, it means only that the unpinned owner owns changed code) or 'already_requested' (an earlier run asked this pinned owner).\n\n* `requested` - Requested\n* `labeled` - Labeled\n* `refused` - Refused by GitHub\n* `cut` - Cut\n* `not_requested` - Not requested\n* `already_requested` - Already requested"
+            "description": "What the run did with the owner: 'requested', 'labeled' (a fork label instead of a request), 'refused' (GitHub refused the request or the label), 'cut', 'not_requested' (auto-approval approved, and routing would have asked this owner without the approval; on an older run whose llm_skipped is 'stamphog_approved', or on an 'attested' run, it means only that the unpinned owner owns changed code) or 'already_requested' (an earlier run asked this pinned owner).\n\n* `requested` - Requested\n* `labeled` - Labeled\n* `refused` - Refused by GitHub\n* `cut` - Cut\n* `not_requested` - Not requested\n* `already_requested` - Already requested\n* `required` - Must approve\n* `not_required` - Need not approve"
           },
           "reason": {
             "allOf": [
@@ -227350,7 +227563,7 @@
               }
             ],
             "readOnly": true,
-            "description": "Why: 'sensitive' or 'new_path' (pinned, never cut), 'largest_owner' (a pull request keeps at least one reviewer), 'diff_not_seen' (the model did not see all of the owner's diff), 'cut_skipped' (no model call, see llm_skipped on the run), 'model_kept', 'model_cut', 'attested' (a verified policy attestation covers every changed file, so this unpinned owner was not requested) or 'stamphog_approved' (older runs only).\n\n* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested"
+            "description": "Why: 'sensitive' or 'new_path' (pinned, never cut), 'largest_owner' (a pull request keeps at least one reviewer), 'diff_not_seen' (the model did not see all of the owner's diff), 'cut_skipped' (no model call, see llm_skipped on the run), 'model_kept', 'model_cut', 'attested' (a verified policy attestation covers every changed file, so this unpinned owner was not requested) or 'stamphog_approved' (older runs only).\n\n* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `required` - Marked required in owners.yaml\n* `required_rule_change` - Approval rules changed\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested\n* `no_answer` - No answer from the model"
           },
           "pins": {
             "type": "array",
@@ -227411,7 +227624,7 @@
               }
             ],
             "readOnly": true,
-            "description": "What the run did with the owner: 'requested', 'labeled' (a fork label instead of a request), 'refused' (GitHub refused the request or the label), 'cut', 'not_requested' (auto-approval approved, and routing would have asked this owner without the approval; on an older run whose llm_skipped is 'stamphog_approved', or on an 'attested' run, it means only that the unpinned owner owns changed code) or 'already_requested' (an earlier run asked this pinned owner).\n\n* `requested` - Requested\n* `labeled` - Labeled\n* `refused` - Refused by GitHub\n* `cut` - Cut\n* `not_requested` - Not requested\n* `already_requested` - Already requested"
+            "description": "What the run did with the owner: 'requested', 'labeled' (a fork label instead of a request), 'refused' (GitHub refused the request or the label), 'cut', 'not_requested' (auto-approval approved, and routing would have asked this owner without the approval; on an older run whose llm_skipped is 'stamphog_approved', or on an 'attested' run, it means only that the unpinned owner owns changed code) or 'already_requested' (an earlier run asked this pinned owner).\n\n* `requested` - Requested\n* `labeled` - Labeled\n* `refused` - Refused by GitHub\n* `cut` - Cut\n* `not_requested` - Not requested\n* `already_requested` - Already requested\n* `required` - Must approve\n* `not_required` - Need not approve"
           },
           "reason": {
             "allOf": [
@@ -227420,7 +227633,7 @@
               }
             ],
             "readOnly": true,
-            "description": "Why: 'sensitive' or 'new_path' (pinned, never cut), 'largest_owner' (a pull request keeps at least one reviewer), 'diff_not_seen' (the model did not see all of the owner's diff), 'cut_skipped' (no model call, see llm_skipped on the run), 'model_kept', 'model_cut', 'attested' (a verified policy attestation covers every changed file, so this unpinned owner was not requested) or 'stamphog_approved' (older runs only).\n\n* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested"
+            "description": "Why: 'sensitive' or 'new_path' (pinned, never cut), 'largest_owner' (a pull request keeps at least one reviewer), 'diff_not_seen' (the model did not see all of the owner's diff), 'cut_skipped' (no model call, see llm_skipped on the run), 'model_kept', 'model_cut', 'attested' (a verified policy attestation covers every changed file, so this unpinned owner was not requested) or 'stamphog_approved' (older runs only).\n\n* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `required` - Marked required in owners.yaml\n* `required_rule_change` - Approval rules changed\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested\n* `no_answer` - No answer from the model"
           },
           "pins": {
             "type": "array",
@@ -229334,9 +229547,18 @@
             "description": "A `git bundle` carrying the ref to land, created in the agent's clone (for example `git bundle create out.bundle origin/main..main`)."
           },
           "summary": {
-            "type": "string",
             "description": "Optional run summary stored in the landed commit body.",
-            "maxLength": 10000
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 10000,
+                "pattern": "^[^\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]*$"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              }
+            ]
           },
           "branch": {
             "type": [
@@ -244653,6 +244875,18 @@
             "description": "Set when a scheduled run slowed this view's refresh interval to the fastest one the organization's plan allows. Saving a different interval clears it. Null when no such rewrite stands.",
             "readOnly": true
           },
+          "schedule_overrun": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SavedQueryScheduleOverrun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the schedule skipped refreshes between this view's last two scheduled runs because the earlier run was still going when the next refresh was due. Null once two scheduled runs in a row are on time, when the last run was due more than a day ago, or when the view's refresh interval has changed since.",
+            "readOnly": true
+          },
           "columns": {
             "type": "array",
             "items": {
@@ -244819,6 +245053,7 @@
           "origin",
           "plan_clamp",
           "query",
+          "schedule_overrun",
           "status",
           "suspended",
           "sync_frequency_bounds",
@@ -251296,6 +251531,13 @@
             ],
             "description": "The latest finished dream when no update was published after it started, or null otherwise."
           },
+          "pending_dreams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingDream"
+            },
+            "description": "Published dreams waiting for a person to apply or discard them, newest first."
+          },
           "dreams": {
             "type": "array",
             "items": {
@@ -251308,6 +251550,7 @@
           "active_run",
           "dreams",
           "head_sha",
+          "pending_dreams",
           "unpublished_run"
         ]
       },
@@ -257386,7 +257629,7 @@
             "description": "The error as the errors list shows it."
           },
           "bucketStarts": {
-            "description": "The start of each hour or day of the date range in the project's time zone, oldest first.",
+            "description": "The start of each bucket (five minutes, an hour or a day) of the date range in the project's time zone, oldest first.",
             "items": {
               "format": "date-time",
               "type": "string"
@@ -257461,7 +257704,7 @@
             "description": "How many errors the selection holds, and how many of them are increasing or decreasing."
           },
           "bucketStarts": {
-            "description": "The start of each hour or day of the date range in the project's time zone, oldest first.",
+            "description": "The start of each bucket (five minutes, an hour or a day) of the date range in the project's time zone, oldest first.",
             "items": {
               "format": "date-time",
               "type": "string"
@@ -257559,6 +257802,18 @@
             "description": "How far occurrences moved from the period of the same length before the date range, such as `+40%` or `was 0`. Null when the range has no previous period.",
             "title": "Changelabel"
           },
+          "previousOccurrences": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many events raised the error in the period of the same length before the date range. Null when the range has no previous period.",
+            "title": "Previousoccurrences"
+          },
           "changeTone": {
             "$ref": "#/components/schemas/TraceMetricChangeTone",
             "description": "`bad` when the error is increasing, `good` when it is decreasing, `neutral` otherwise."
@@ -257605,6 +257860,7 @@
           "message",
           "occurrences",
           "changeLabel",
+          "previousOccurrences",
           "changeTone",
           "trend",
           "traces",
@@ -260063,7 +260319,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "IDs of the issues to update."
+            "description": "IDs of the issues to update. At most 500 per request.",
+            "maxItems": 500
           },
           "status": {
             "allOf": [
@@ -261233,7 +261490,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "IDs of the issues to merge into the current issue."
+            "description": "IDs of the issues to merge into the current issue. At most 500 per request.",
+            "maxItems": 500
           }
         },
         "required": [
@@ -261624,7 +261882,8 @@
             "items": {
               "$ref": "#/components/schemas/ErrorTrackingIssueSplitFingerprint"
             },
-            "description": "Fingerprints to split into new issues. Each fingerprint becomes its own new issue."
+            "description": "Fingerprints to split into new issues. Each fingerprint becomes its own new issue. At most 500 per request.",
+            "maxItems": 500
           }
         }
       },
@@ -263121,7 +263380,8 @@
         "enum": [
           "issue_created",
           "issue_reopened",
-          "issue_assigned"
+          "issue_assigned",
+          "issue_spiking"
         ],
         "title": "ErrorTrackingPlatformAlertTrigger",
         "type": "string"
@@ -268020,11 +268280,24 @@
             },
             "title": "Volume",
             "type": "array"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The value the change was computed against, on the trend's scale, null whenever `change` is null.",
+            "title": "Previous"
           }
         },
         "required": [
           "values",
-          "volume"
+          "volume",
+          "previous"
         ],
         "title": "EvaluationResultTrend",
         "type": "object"
@@ -307219,6 +307492,18 @@
         "type": "string",
         "description": "* `quick` - Quick\n* `guided` - Guided"
       },
+      "InboxOnboardingSlackPrompt": {
+        "type": "object",
+        "properties": {
+          "show_prompt": {
+            "type": "boolean",
+            "description": "Whether to show the post-onboarding Slack connection prompt for this project."
+          }
+        },
+        "required": [
+          "show_prompt"
+        ]
+      },
       "InboxOnboardingSource": {
         "type": "object",
         "properties": {
@@ -307249,6 +307534,39 @@
           "source_type"
         ]
       },
+      "InboxOnboardingSourceProducer": {
+        "type": "object",
+        "properties": {
+          "source_product": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SignalSourceProductEnum"
+              }
+            ],
+            "description": "Source product a scout can stand in for.\n\n* `session_replay` - Session replay\n* `llm_analytics` - LLM analytics\n* `github` - GitHub\n* `linear` - Linear\n* `jira` - Jira\n* `zendesk` - Zendesk\n* `conversations` - Conversations\n* `error_tracking` - Error tracking\n* `pganalyze` - pganalyze\n* `signals_scout` - Signals scout\n* `signals_check` - Report check\n* `user_authored` - Team member\n* `logs` - Logs\n* `health_checks` - Health checks\n* `endpoints` - Endpoints\n* `replay_vision` - Replay Vision\n* `analytics` - Product analytics\n* `slack` - Slack\n* `freshdesk` - Freshdesk\n* `freshservice` - Freshservice\n* `front` - Front\n* `gorgias` - Gorgias\n* `kustomer` - Kustomer\n* `dixa` - Dixa\n* `plain` - Plain\n* `gitlab` - GitLab\n* `gitea` - Gitea\n* `shortcut` - Shortcut\n* `sentry` - Sentry\n* `rollbar` - Rollbar\n* `bugsnag` - Bugsnag\n* `honeybadger` - Honeybadger\n* `raygun` - Raygun\n* `datadog` - Datadog\n* `snyk` - Snyk\n* `sonarqube` - SonarQube\n* `semgrep` - Semgrep\n* `rapid7_insightvm` - Rapid7 InsightVM\n* `featurebase` - Featurebase\n* `frill` - Frill\n* `aha` - Aha\n* `uservoice` - UserVoice\n* `productboard` - Productboard\n* `canny` - Canny\n* `asknicely` - AskNicely\n* `retently` - Retently\n* `appfigures` - Appfigures\n* `appfollow` - AppFollow\n* `judgeme_reviews` - Judge.me\n* `intercom` - Intercom\n* `hubspot` - HubSpot\n* `engineering_analytics` - Engineering analytics\n* `google_search_console` - Google Search Console\n* `bing_webmaster_tools` - Bing Webmaster Tools\n* `ahrefs` - Ahrefs\n* `semrush` - Semrush\n* `pagerduty` - PagerDuty\n* `opsgenie` - Opsgenie\n* `incident_io` - incident.io\n* `firehydrant` - FireHydrant\n* `squadcast` - Squadcast\n* `servicenow` - ServiceNow\n* `solarwinds_service_desk` - SolarWinds Service Desk\n* `grafana_irm` - Grafana IRM\n* `xmatters` - xMatters\n* `betterstack` - Better Stack\n* `newrelic` - New Relic\n* `trigger_dev` - Trigger.dev\n* `checkly` - Checkly\n* `roark` - Roark\n* `monte_carlo` - Monte Carlo\n* `bigeye` - Bigeye\n* `aws_security_hub` - AWS Security Hub\n* `aws_guardduty` - AWS GuardDuty\n* `aws_inspector` - AWS Inspector\n* `microsoft_defender_cloud_apps` - Microsoft Defender for Cloud Apps\n* `clickup` - ClickUp\n* `wrike` - Wrike\n* `trello` - Trello\n* `bugherd` - BugHerd\n* `dynamics365` - Dynamics 365\n* `zoho_crm` - Zoho CRM\n* `planhat` - Planhat\n* `trustpilot` - Trustpilot\n* `okendo` - Okendo\n* `sleekplan` - Sleekplan\n* `bettermode` - Bettermode\n* `discourse` - Discourse\n* `mintlify` - Mintlify\n* `langsmith` - LangSmith\n* `sprig` - Sprig\n* `gainsight_px` - Gainsight PX\n* `dynatrace` - Dynatrace\n* `statuspage` - Statuspage\n* `cronitor` - Cronitor\n* `instatus` - Instatus\n* `rootly` - Rootly\n* `zenduty` - Zenduty\n* `splunk_observability_cloud` - Splunk Observability Cloud\n* `uptimerobot` - UptimeRobot\n* `rootly_alerts` - Rootly alerts\n* `incident_io_alerts` - incident.io alerts\n* `firehydrant_alerts` - FireHydrant alerts\n* `grafana_irm_alert_groups` - Grafana IRM alert groups\n* `asana` - Asana\n* `monday` - monday.com\n* `plane` - Plane\n* `azure_devops` - Azure DevOps\n* `helpscout` - Help Scout\n* `decagon` - Decagon\n* `vitally` - Vitally\n* `intercom_tickets` - Intercom tickets\n* `pylon` - Pylon\n* `usersnap` - Usersnap\n* `typeform` - Typeform\n* `qualtrics` - Qualtrics\n* `surveymonkey` - SurveyMonkey\n* `formbricks` - Formbricks\n* `survicate` - Survicate\n* `surveysparrow` - SurveySparrow\n* `lacework` - Lacework\n* `orca_security` - Orca Security\n* `tenable_vulnerability_management` - Tenable Vulnerability Management\n* `google_play_console` - Google Play Console\n* `azure_application_insights` - Azure Application Insights\n* `appsignal` - AppSignal\n* `cursor` - Cursor\n* `github_dependabot` - GitHub Dependabot\n* `github_code_scanning` - GitHub code scanning\n* `github_secret_scanning` - GitHub secret scanning\n* `beamer` - Beamer\n* `beamer_nps` - Beamer NPS\n* `chameleon` - Chameleon\n* `etsy` - Etsy\n* `featurebase_surveys` - Featurebase surveys\n* `g2` - G2\n* `gumroad` - Gumroad\n* `trustpilot_product_reviews` - Trustpilot product reviews\n* `uservoice_nps` - UserVoice NPS\n* `vitally_nps` - Vitally NPS\n* `woocommerce` - WooCommerce\n* `yotpo` - Yotpo\n* `airbrake` - Airbrake\n* `amazon_cloudwatch` - Amazon CloudWatch\n* `logicmonitor` - LogicMonitor\n* `mux` - Mux\n* `sonarcloud` - SonarCloud\n* `checkmarx` - Checkmarx\n* `veracode` - Veracode\n* `veracode_sca` - Veracode SCA\n* `semgrep_sca` - Semgrep Supply Chain\n* `gitguardian` - GitGuardian\n* `infisical` - Infisical\n* `aws_macie` - AWS Macie\n* `sentinelone` - SentinelOne\n* `jfrog_xray` - JFrog Xray\n* `dynatrace_security` - Dynatrace Application Security\n* `app_store_connect` - App Store Connect\n* `sentry_feedback` - Sentry user feedback"
+          },
+          "producer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceProducerEnum"
+              }
+            ],
+            "description": "What turns this source's records into reports: `source`, its own pipeline, or `scout`, the scout in `skill_name`. With `scout`, switching the source on or off switches that scout instead.\n\n* `source` - Source\n* `scout` - Scout"
+          },
+          "skill_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The scout that stands in for the source when `producer` is `scout`."
+          }
+        },
+        "required": [
+          "producer",
+          "skill_name",
+          "source_product"
+        ]
+      },
       "InboxOnboardingState": {
         "type": "object",
         "properties": {
@@ -307274,6 +307592,13 @@
             },
             "description": "Canonical scout skill names that quick setup enables for this project, with the general scout first."
           },
+          "source_producers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxOnboardingSourceProducer"
+            },
+            "description": "Which producer covers each source product a scout can stand in for on this project."
+          },
           "first_report_completion_notification": {
             "type": "boolean",
             "description": "Whether the current user can receive an in-app notification when this investigation finishes."
@@ -307296,6 +307621,21 @@
               }
             ],
             "description": "First investigation outcome."
+          },
+          "slack_prompt": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InboxOnboardingSlackPrompt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Post-onboarding Slack connection prompt state and member match counts for the test arm."
+          },
+          "existing_org_slack_prompt_eligible": {
+            "type": "boolean",
+            "description": "Whether this project is eligible for the per-person Slack connection banner experiment for existing organizations."
           },
           "jobs": {
             "allOf": [
@@ -310952,7 +311292,14 @@
           "url": {
             "type": "string",
             "format": "uri",
+            "description": "URL of the MCP server to add or connect to. Send either url or gateway_server_id.",
             "maxLength": 2048
+          },
+          "gateway_server_id": {
+            "type": "string",
+            "format": "uuid",
+            "writeOnly": true,
+            "description": "ID of a server already registered in this project's gateway, to connect to it without its URL. Send either url or gateway_server_id."
           },
           "auth_type": {
             "$ref": "#/components/schemas/InstallCustomAuthTypeEnum"
@@ -311015,8 +311362,7 @@
         },
         "required": [
           "auth_type",
-          "name",
-          "url"
+          "name"
         ]
       },
       "InstallCustomAuthTypeEnum": {
@@ -324833,8 +325179,13 @@
           },
           "url": {
             "type": "string",
-            "format": "uri",
-            "readOnly": true
+            "readOnly": true,
+            "description": "MCP server URL. Project admins and the member who registered the server get the full URL; other members get only its scheme and host."
+          },
+          "url_hidden": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when url holds only the server's origin because its full URL is hidden from the requester. A hidden URL can equal a catalog template's URL without being that server."
           },
           "description": {
             "type": "string",
@@ -324994,6 +325345,7 @@
           "tool_count",
           "updated_at",
           "url",
+          "url_hidden",
           "your_connection"
         ]
       },
@@ -327265,8 +327617,13 @@
           },
           "url": {
             "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+            "readOnly": true,
+            "description": "URL of the MCP server. Only the installation owner and project admins get the full URL, which can carry a credential. Everyone else gets its origin (scheme and host). Match an installation to its server by gateway_server_id or template_id, not by URL."
+          },
+          "url_hidden": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when url holds only the server's origin because its full URL is hidden from the requester. A hidden URL can equal a catalog template's URL without being that server."
           },
           "description": {
             "type": "string",
@@ -327338,7 +327695,9 @@
           "scope",
           "template_id",
           "tool_count",
-          "updated_at"
+          "updated_at",
+          "url",
+          "url_hidden"
         ]
       },
       "MCPServerInstallationScopeEnum": {
@@ -327629,7 +327988,7 @@
           },
           "url": {
             "type": "string",
-            "description": "MCP server URL. Clients derive a brand icon from it when icon_domain is empty."
+            "description": "MCP server URL. Clients derive a brand icon from it when icon_domain is empty. Project admins and the member who registered the server get the full URL; other members get only its scheme and host."
           },
           "icon_key": {
             "type": "string",
@@ -343236,6 +343595,26 @@
           "proposal"
         ]
       },
+      "MetricSuggestionEntry": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the proposed metric. It is the name of the first variant. The other variants have the same name, up to case and separators such as spaces and underscores."
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricSuggestion"
+            },
+            "description": "The proposals with this name, most used first. Each variant has its own definition."
+          }
+        },
+        "required": [
+          "name",
+          "variants"
+        ]
+      },
       "MetricSuggestionList": {
         "type": "object",
         "properties": {
@@ -343243,16 +343622,21 @@
             "type": "boolean",
             "description": "Whether proposed metrics are on for you. When false, results is empty and the refresh endpoint returns 404."
           },
+          "query_access": {
+            "type": "boolean",
+            "description": "Whether you may query this project. When false, results is empty and the refresh endpoint returns 403. False when enabled is false."
+          },
           "results": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MetricSuggestion"
+              "$ref": "#/components/schemas/MetricSuggestionEntry"
             },
-            "description": "The project's proposed metrics from the latest run, best first. A proposal is left out when it may read a table or view you can't access."
+            "description": "The project's proposed metrics from the latest run, one entry per name, best first. A proposal is left out when it may read a table or view you can't access."
           }
         },
         "required": [
           "enabled",
+          "query_access",
           "results"
         ]
       },
@@ -343565,7 +343949,7 @@
             "items": {
               "$ref": "#/components/schemas/AdjustedRun"
             },
-            "description": "Agent queries that re-derived the metric. is_scout marks the ones a scout ran."
+            "description": "Agent queries that re-derived the metric. is_scout marks the ones a scout ran. Empty for a reader without query access."
           },
           "failed_sections": {
             "type": "array",
@@ -346321,9 +346705,14 @@
               "$ref": "#/components/schemas/ModelChoice"
             },
             "description": "Every model a run may use, newest catalogue from the LLM gateway. Empty when the gateway is unreachable."
+          },
+          "cost_baseline": {
+            "type": "string",
+            "description": "Display name of the model every cost_multiplier is measured against, such as 'Claude Sonnet 5'."
           }
         },
         "required": [
+          "cost_baseline",
           "models"
         ]
       },
@@ -346360,6 +346749,17 @@
             ],
             "description": "Per-token cost against the catalogue baseline, ready to display, such as '2.5x' or '~0.55x'. Prefixed when the input and output rates diverge enough that one number flatters either. Null for a model the catalogue quotes no rate for."
           },
+          "cost_summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The list rates behind the multiplier, ready to display, such as 'Input $2 · Output $10 per 1M tokens'. Null wherever cost_multiplier is null."
+          },
+          "offered": {
+            "type": "boolean",
+            "description": "Whether a picker should offer this model. False for an older version a run may still use, which is listed only when include_unoffered is set."
+          },
           "context_window": {
             "type": "integer",
             "description": "Largest context window the model accepts, in tokens."
@@ -346367,11 +346767,32 @@
           "allowed": {
             "type": "boolean",
             "description": "Whether the project's plan may run this model. A free plan may run only the free-tier models."
+          },
+          "input_per_mtok": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "List price of input in US dollars per million tokens. Null for a model the catalogue quotes no rate for."
+          },
+          "output_per_mtok": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "List price of output in US dollars per million tokens. Null wherever input_per_mtok is null."
+          },
+          "efforts_known": {
+            "type": "boolean",
+            "description": "Whether the gateway describes this model's reasoning efforts. When false, supported_efforts is empty because the efforts are unknown, and a run may still set one."
           }
         },
         "required": [
           "display_name",
           "model",
+          "offered",
           "runtime_adapter",
           "supported_efforts"
         ]
@@ -355082,6 +355503,23 @@
         ],
         "title": "OverviewTotals",
         "type": "object"
+      },
+      "OwnerApprovalModeEnum": {
+        "enum": [
+          "off",
+          "observe",
+          "enforce"
+        ],
+        "type": "string",
+        "description": "* `off` - Off\n* `observe` - Observe\n* `enforce` - Enforce"
+      },
+      "OwnerApprovalScopeEnum": {
+        "enum": [
+          "kept_owners",
+          "required_only"
+        ],
+        "type": "string",
+        "description": "* `kept_owners` - Every owner the model keeps\n* `required_only` - Only owners marked required"
       },
       "OwnerKindEnum": {
         "enum": [
@@ -367966,6 +368404,26 @@
             "type": "boolean",
             "description": "Whether a clean PostHog Review run on a pull request that opened or was marked ready starts a silent auto-approval review of that head, whatever review_mode says. A silent review posts only an approval: any other verdict is stored and nothing is written to the pull request. Only for review_mode 'label' in a repository where PostHog Review runs automatic reviews: 'all' refuses it, and setting review_mode to 'all' turns it off. With routing_mode 'fallback', a head waits for that silent review before routing. Defaults to false."
           },
+          "owner_approval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerApprovalModeEnum"
+              }
+            ],
+            "description": "Whether auto-approval posts the 'Owner approval' check on every pull request that is ready for review. The check reads the owners of the changed code from owners.yaml on the default branch, judges which of them must approve the head with the same model step as routing_mode, and passes once each of them approved. With owner_approval_scope 'kept_owners', owners of a sensitive path always must. 'off' (the default) posts nothing; 'observe' posts a neutral check that never blocks and asks nobody; 'enforce' waits for the required owners and asks them to review. A ruleset that requires the check makes it block merges. With owner_approval_scope 'kept_owners', 'enforce' needs routing_mode 'off', because the check asks the owners it waits for.\n\n* `off` - Off\n* `observe` - Observe\n* `enforce` - Enforce"
+          },
+          "owner_approval_scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnerApprovalScopeEnum"
+              }
+            ],
+            "description": "Whose approval the 'Owner approval' check waits for. Owners that owners.yaml marks `required` for a changed path count in both scopes, and the model never judges them. 'kept_owners' (the default) also waits for every other owner of the changed code that the model judges non-trivial. 'required_only' waits only for the required owners, asks no model, and works next to any routing_mode: routing keeps requesting the other owners.\n\n* `kept_owners` - Every owner the model keeps\n* `required_only` - Only owners marked required"
+          },
+          "owner_override_enabled": {
+            "type": "boolean",
+            "description": "Whether anyone in the project can override the 'Owner approval' check from Slack. When on, the Broadcast card for a pull request that auto-approval approved gets an Override button in its thread, and a press with a reason in the thread makes the check pass for the current head. Owners of a sensitive path can never be overridden. Turning it off also makes the check ignore overrides given before. It matters only with owner_approval 'enforce' and a Broadcast channel. Defaults to false."
+          },
           "broadcast_enabled": {
             "type": [
               "boolean",
@@ -369619,6 +370077,18 @@
               }
             ],
             "description": "Set when a scheduled run slowed this view's refresh interval to the fastest one the organization's plan allows. Saving a different interval clears it. Null when no such rewrite stands.",
+            "readOnly": true
+          },
+          "schedule_overrun": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SavedQueryScheduleOverrun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the schedule skipped refreshes between this view's last two scheduled runs because the earlier run was still going when the next refresh was due. Null once two scheduled runs in a row are on time, when the last run was due more than a day ago, or when the view's refresh interval has changed since.",
             "readOnly": true
           },
           "columns": {
@@ -379670,6 +380140,23 @@
             ],
             "readOnly": true,
             "description": "How emission last went for this source's saved `hogql_filter`. Null when the source has no saved filter, or before the first fetch with it."
+          },
+          "producer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceProducerEnum"
+              }
+            ],
+            "description": "What turns this source's records into reports: `source`, its own pipeline, or `scout`, a scout that stands in for it on this project. While a scout stands in, `enabled` stays false, and enabling or disabling the source switches the scout instead.",
+            "readOnly": true
+          },
+          "producer_skill_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "The scout that stands in for this source when `producer` is `scout`, otherwise null."
           }
         }
       },
@@ -381033,6 +381520,25 @@
             "writeOnly": true,
             "default": "set",
             "description": "How tags apply: 'set' replaces the ticket's current tags, 'add' keeps them and adds these, 'remove' deletes only these. Defaults to 'set'.\n\n* `add` - add\n* `remove` - remove\n* `set` - set"
+          },
+          "cc_participants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "Email addresses copied (CC) on every reply sent from the ticket. Email tickets only. People on the list see the replies and can answer them. By default the list replaces the ticket's current CC recipients; see cc_participants_mode. A ticket takes up to 50 recipients. The requester is left out, because every reply already goes to them.",
+            "maxItems": 200
+          },
+          "cc_participants_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BulkUpdateTagsActionEnum"
+              }
+            ],
+            "writeOnly": true,
+            "default": "set",
+            "description": "How cc_participants applies: 'set' replaces the ticket's current CC recipients, 'add' keeps them and adds these, 'remove' deletes only these. Defaults to 'set'. Use 'add' or 'remove' to keep a recipient that an inbound email added since the ticket was read.\n\n* `add` - add\n* `remove` - remove\n* `set` - set"
           }
         }
       },
@@ -381671,6 +382177,7 @@
           },
           "is_staff": {
             "type": "boolean",
+            "readOnly": true,
             "title": "Staff status",
             "description": "Designates whether the user can log into this admin site."
           },
@@ -382554,7 +383061,7 @@
           },
           "issuer": {
             "type": "string",
-            "description": "The OIDC issuer of the workload provider, from the list of supported providers.",
+            "description": "The OIDC issuer: a supported provider's issuer, or for a custom_oidc policy the HTTPS URL of your own issuer, which must serve an OpenID Connect discovery document.",
             "maxLength": 255
           },
           "provider": {
@@ -382563,12 +383070,11 @@
                 "$ref": "#/components/schemas/WorkloadProviderKeyEnum"
               }
             ],
-            "readOnly": true,
-            "description": "The key of the workload provider the issuer belongs to. PostHog sets it from the issuer.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI"
+            "description": "The workload provider. Set custom_oidc to trust your own OIDC issuer. Otherwise PostHog sets it from the issuer. It can't change once the policy exists.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
           },
           "subject_name": {
             "type": "string",
-            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly.",
+            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required except for custom_oidc, where PostHog copies the subject.",
             "maxLength": 255
           },
           "subject": {
@@ -384514,6 +385020,65 @@
           "stage",
           "stage_name",
           "track_key"
+        ]
+      },
+      "PendingDream": {
+        "type": "object",
+        "description": "A published dream that lands only when a person applies it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Pass back as `id` to read, apply or discard this dream."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The run summary the dreaming agent wrote."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the dream was published for review."
+          },
+          "pages_added": {
+            "type": "integer",
+            "description": "Pages applying it would create."
+          },
+          "pages_modified": {
+            "type": "integer",
+            "description": "Pages applying it would edit."
+          },
+          "pages_deleted": {
+            "type": "integer",
+            "description": "Pages applying it would remove."
+          }
+        },
+        "required": [
+          "created_at",
+          "id",
+          "pages_added",
+          "pages_deleted",
+          "pages_modified",
+          "summary"
+        ]
+      },
+      "PendingDreamDetail": {
+        "type": "object",
+        "properties": {
+          "dream": {
+            "$ref": "#/components/schemas/PendingDream"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DreamFileDiff"
+            },
+            "description": "Per-file patches against the current head, in diff order."
+          }
+        },
+        "required": [
+          "dream",
+          "files"
         ]
       },
       "PendingInput": {
@@ -386818,10 +387383,11 @@
       "PinReasonEnum": {
         "enum": [
           "sensitive",
-          "new_path"
+          "new_path",
+          "required"
         ],
         "type": "string",
-        "description": "* `sensitive` - Sensitive path\n* `new_path` - New path"
+        "description": "* `sensitive` - Sensitive path\n* `new_path` - New path\n* `required` - Required approver"
       },
       "PinnedAccountPropertiesRole": {
         "type": "object",
@@ -390436,7 +391002,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "source_resource_id": {
             "type": [
@@ -428576,7 +429142,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "source_resource_id": {
             "type": [
@@ -439886,34 +440452,40 @@
           "refused",
           "cut",
           "not_requested",
-          "already_requested"
+          "already_requested",
+          "required",
+          "not_required"
         ],
         "type": "string",
-        "description": "* `requested` - Requested\n* `labeled` - Labeled\n* `refused` - Refused by GitHub\n* `cut` - Cut\n* `not_requested` - Not requested\n* `already_requested` - Already requested"
+        "description": "* `requested` - Requested\n* `labeled` - Labeled\n* `refused` - Refused by GitHub\n* `cut` - Cut\n* `not_requested` - Not requested\n* `already_requested` - Already requested\n* `required` - Must approve\n* `not_required` - Need not approve"
       },
       "RoutingOwnerReasonEnum": {
         "enum": [
           "sensitive",
           "new_path",
+          "required",
+          "required_rule_change",
           "largest_owner",
           "diff_not_seen",
           "cut_skipped",
           "model_kept",
           "model_cut",
           "stamphog_approved",
-          "attested"
+          "attested",
+          "no_answer"
         ],
         "type": "string",
-        "description": "* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested"
+        "description": "* `sensitive` - Owns a sensitive path\n* `new_path` - Owns a new path\n* `required` - Marked required in owners.yaml\n* `required_rule_change` - Approval rules changed\n* `largest_owner` - Has the largest part\n* `diff_not_seen` - Diff not shown to the model\n* `cut_skipped` - Cut step skipped\n* `model_kept` - Kept by the model\n* `model_cut` - Cut by the model\n* `stamphog_approved` - Auto-approved\n* `attested` - Every file attested\n* `no_answer` - No answer from the model"
       },
       "RoutingScopeEnum": {
         "enum": [
           "full",
           "pinned",
-          "attested"
+          "attested",
+          "owner_approval"
         ],
         "type": "string",
-        "description": "* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested"
+        "description": "* `full` - Every owner\n* `pinned` - Pinned owners only\n* `attested` - Pinned owners only, every file attested\n* `owner_approval` - Owners whose approval the head needs"
       },
       "RoutingStatusEnum": {
         "enum": [
@@ -442579,7 +443151,8 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Ids of the saved queries to resume. An id is ignored when it is not in this project, has been deleted, or you cannot edit it."
+            "description": "Ids of the saved queries to resume, at most 20. An id is ignored when it is not in this project, has been deleted, is not suspended, or you cannot edit it. It is also ignored when its query reads a table or property you cannot read, or no longer resolves.",
+            "maxItems": 20
           }
         },
         "required": [
@@ -442659,6 +443232,29 @@
           "name",
           "node_id",
           "reason"
+        ]
+      },
+      "SavedQueryScheduleOverrun": {
+        "type": "object",
+        "properties": {
+          "interval_seconds": {
+            "type": "integer",
+            "description": "The refresh interval, in seconds, of the view's schedule."
+          },
+          "skipped_refreshes": {
+            "type": "integer",
+            "description": "How many scheduled refreshes did not run between the view's last two scheduled runs."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the view's last scheduled run was due."
+          }
+        },
+        "required": [
+          "at",
+          "interval_seconds",
+          "skipped_refreshes"
         ]
       },
       "SavedQuerySuspension": {
@@ -443817,6 +444413,7 @@
           "batch_import",
           "batch_import_support",
           "billing",
+          "board",
           "business_knowledge",
           "canvas",
           "code_review",
@@ -443929,7 +444526,7 @@
           "workload_trust_policy_request"
         ],
         "type": "string",
-        "description": "* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+        "description": "* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
       },
       "ScopeRepoDistribution": {
         "type": "object",
@@ -445854,13 +446451,14 @@
       },
       "ScoutPrecheckReasonEnum": {
         "enum": [
+          "no_query_author",
           "rows",
           "no_rows",
           "false_value",
           "query_error"
         ],
         "type": "string",
-        "description": "* `rows` - Rows\n* `no_rows` - No Rows\n* `false_value` - False Value\n* `query_error` - Query Error"
+        "description": "* `no_query_author` - No Query Author\n* `rows` - Rows\n* `no_rows` - No Rows\n* `false_value` - False Value\n* `query_error` - Query Error"
       },
       "ScoutPublishHandover": {
         "type": "object",
@@ -448772,7 +449370,7 @@
                 "$ref": "#/components/schemas/SelfBuildCostEngineerCostBasisEnum"
               }
             ],
-            "description": "Where the engineer cost came from. agent_cost: the agent passed a cost. agent_location: the agent passed engineer_location. country: the agent passed engineer_country and it maps to a row. unknown_location: the location is unknown, so the US row is used. Tell the user, and offer to rerun with their location.\n\n* `agent_cost` - Agent cost\n* `agent_location` - Agent location\n* `country` - Country\n* `unknown_location` - Unknown location"
+            "description": "Where the engineer cost came from. agent_cost: the agent passed a cost. agent_location: the agent passed engineer_location. country: the agent passed engineer_country and it maps to a row. unknown_location: the location is unknown, so the Western and Northern Europe row, the middle of the table, is used. Tell the user, and offer to rerun with their location.\n\n* `agent_cost` - Agent cost\n* `agent_location` - Agent location\n* `country` - Country\n* `unknown_location` - Unknown location"
           },
           "engineer_cost_per_year_usd": {
             "$ref": "#/components/schemas/SelfBuildCostBySalary"
@@ -448787,11 +449385,24 @@
             "format": "double",
             "description": "Ongoing full-time engineers, including on-call, that the self-build cost uses: the team's figure, or typical_headcount_for_volume, plus person_processing_extra_fte when given."
           },
+          "maintenance_hours_per_week": {
+            "type": "number",
+            "format": "double",
+            "description": "maintenance_fte as engineer-hours a week, at 40 hours per full-time engineer."
+          },
           "one_time_usd": {
             "$ref": "#/components/schemas/SelfBuildCostBySalary"
           },
           "yearly_usd": {
             "$ref": "#/components/schemas/SelfBuildCostBySalary"
+          },
+          "monthly_usd": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SelfBuildCostBySalary"
+              }
+            ],
+            "description": "On self_build: the alternative's cost per month, the yearly cost / 12 plus the one-off cost spread over the horizon. Compare it with posthog_current.monthly_usd."
           },
           "total_over_horizon_usd": {
             "$ref": "#/components/schemas/SelfBuildCostBySalary"
@@ -448810,6 +449421,8 @@
           "engineer_location",
           "line_items",
           "maintenance_fte",
+          "maintenance_hours_per_week",
+          "monthly_usd",
           "one_time_usd",
           "total_over_horizon_usd",
           "yearly_usd"
@@ -448912,10 +449525,20 @@
             "format": "double",
             "description": "The middle of PostHog's build-vs-buy guide's estimate of the ongoing headcount, including on-call, to run the alternative at this volume. A planning judgement, not a benchmark."
           },
+          "typical_hours_per_week": {
+            "type": "number",
+            "format": "double",
+            "description": "typical_headcount_for_volume as engineer-hours a week, at 40 hours per full-time engineer."
+          },
           "minimum_headcount_to_own_it": {
             "type": "number",
             "format": "double",
-            "description": "The guide's floor: at least two engineers who know each system, so one can be away. 0.2 for analytics or any self-host, 0.5 for a replay or flags build, added up across the products."
+            "description": "The guide's floor: at least two engineers who know each system, so one can be away. For events, 0.05 to self-host or 0.075 to build at the 1M events free tier, rising to 0.2 at 10M. To self-host replay, 0.1 at the 5k recordings free tier, rising to 0.2 at 100k. To self-host flags, 0.05 at the 1M requests free tier, rising to 0.2 at 10M. 0.5 for a replay or flags build. Builds add up across the products; self-hosting takes the largest."
+          },
+          "minimum_hours_per_week": {
+            "type": "number",
+            "format": "double",
+            "description": "minimum_headcount_to_own_it as engineer-hours a week, at 40 hours per full-time engineer."
           },
           "team_headcount_estimate": {
             "type": [
@@ -448931,10 +449554,12 @@
           "headcount_to_beat_current_bill_if_build_is_free",
           "headcount_to_beat_reduced_bill",
           "minimum_headcount_to_own_it",
+          "minimum_hours_per_week",
           "monthly_left_for_engineers_after_reductions_usd",
           "monthly_left_for_engineers_usd",
           "team_headcount_estimate",
-          "typical_headcount_for_volume"
+          "typical_headcount_for_volume",
+          "typical_hours_per_week"
         ]
       },
       "SelfBuildCostInput": {
@@ -448998,6 +449623,14 @@
           "basis": {
             "type": "string",
             "description": "How the line is worked out."
+          },
+          "monthly_usd": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SelfBuildCostBySalary"
+              }
+            ],
+            "description": "The line per month: cost_usd / 12 for a yearly line, or spread over the horizon for a one-time line."
           }
         },
         "required": [
@@ -449005,6 +449638,7 @@
           "cost_usd",
           "key",
           "label",
+          "monthly_usd",
           "per"
         ]
       },
@@ -460134,6 +460768,11 @@
             "readOnly": true,
             "description": "True turns off the pre-check, both `precheck_query` and the default the skill ships, so every scheduled run starts. False (the default) uses `precheck_query`, or the skill default when that is null."
           },
+          "precheck_needs_author": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the saved query needs an editor to save it again before scheduled checks can use it."
+          },
           "effective_precheck_query": {
             "type": [
               "string",
@@ -460286,6 +460925,7 @@
           "owners",
           "pause_reason",
           "precheck_disabled",
+          "precheck_needs_author",
           "precheck_query",
           "precheck_query_source",
           "report_actions",
@@ -461033,7 +461673,7 @@
                 "$ref": "#/components/schemas/ScoutPrecheckReasonEnum"
               }
             ],
-            "description": "Why: `rows` (the query found rows), `no_rows` (it found none, so the run is skipped), `false_value` (it returned one false value, so the run is skipped), or `query_error` (the query failed, so the run starts as if there were no pre-check).\n\n* `rows` - Rows\n* `no_rows` - No Rows\n* `false_value` - False Value\n* `query_error` - Query Error"
+            "description": "Why: `no_query_author` (the saved query needs an author, so the run is skipped), `rows` (the query found rows), `no_rows` (it found none, so the run is skipped), `false_value` (it returned one false value, so the run is skipped), or `query_error` (the query failed, so the run starts as if there were no pre-check).\n\n* `no_query_author` - No Query Author\n* `rows` - Rows\n* `no_rows` - No Rows\n* `false_value` - False Value\n* `query_error` - Query Error"
           },
           "since": {
             "type": "string",
@@ -461081,7 +461721,7 @@
               }
             ],
             "readOnly": true,
-            "description": "The member scheduled runs check the query as, when that is not you. The test runs with your access, so a table you can read can still fail on a scheduled run, and the run then starts as if there were no pre-check. Null when scheduled runs check it as you."
+            "description": "The member scheduled runs check the query as, when that is not you. The test runs with your access, so a table you can read can still fail on a scheduled run, and the run then starts as if there were no pre-check. Null when you are the scheduled author or no author is available."
           }
         },
         "required": [
@@ -461860,12 +462500,31 @@
             ],
             "readOnly": true,
             "description": "How emission last went for this source's saved `hogql_filter`. Null when the source has no saved filter, or before the first fetch with it."
+          },
+          "producer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceProducerEnum"
+              }
+            ],
+            "description": "What turns this source's records into reports: `source`, its own pipeline, or `scout`, a scout that stands in for it on this project. While a scout stands in, `enabled` stays false, and enabling or disabling the source switches the scout instead.",
+            "readOnly": true
+          },
+          "producer_skill_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "The scout that stands in for this source when `producer` is `scout`, otherwise null."
           }
         },
         "required": [
           "created_at",
           "filter_status",
           "id",
+          "producer",
+          "producer_skill_name",
           "source_product",
           "source_type",
           "status",
@@ -462493,6 +463152,15 @@
             "readOnly": true,
             "description": "Whether the team hit its daily report limit, pausing new report generation until local midnight. Always false when max_reports_per_day is null."
           },
+          "slack_automatic_direct_messages": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlackAutomaticDirectMessagesStatus"
+              }
+            ],
+            "readOnly": true,
+            "description": "Read-only status of automatic Slack report direct messages for this project and whether the current user is matched in the connected workspace."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -462510,6 +463178,7 @@
           "daily_report_limit_reached",
           "id",
           "reports_generated_today",
+          "slack_automatic_direct_messages",
           "updated_at"
         ]
       },
@@ -462571,6 +463240,10 @@
                 "$ref": "#/components/schemas/NullEnum"
               }
             ]
+          },
+          "slack_automatic_direct_messages": {
+            "type": "boolean",
+            "description": "Whether to receive automatic Slack direct messages for P0 to P2 reports assigned to this user across all projects. True by default; a missing config row also counts as true."
           },
           "github_assign_on_pull_request": {
             "type": "boolean",
@@ -462644,6 +463317,10 @@
                 "$ref": "#/components/schemas/NullEnum"
               }
             ]
+          },
+          "slack_automatic_direct_messages": {
+            "type": "boolean",
+            "description": "Set false to opt out of automatic Slack direct messages for P0 to P2 reports across all projects, or true to receive them again. True by default."
           },
           "github_assign_on_pull_request": {
             "type": "boolean",
@@ -463916,6 +464593,28 @@
           "project_options",
           "slack_workspace_name",
           "steps"
+        ]
+      },
+      "SlackAutomaticDirectMessagesStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether automatic Slack direct messages for P0 to P2 reports are active for this project (enabled for the organization and a team notification channel is configured)."
+          },
+          "matched": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Whether the current user is matched to an eligible Slack member in the project's notification workspace, or null when no lookup has run yet or automatic direct messages are not active for this project."
+          }
+        },
+        "required": [
+          "enabled",
+          "matched"
         ]
       },
       "SlackChannel": {
@@ -467602,6 +468301,14 @@
           "row_count",
           "rows"
         ]
+      },
+      "SourceProducerEnum": {
+        "enum": [
+          "source",
+          "scout"
+        ],
+        "type": "string",
+        "description": "* `source` - Source\n* `scout` - Scout"
       },
       "SourceRoleEnum": {
         "enum": [
@@ -471405,7 +472112,7 @@
             "items": {
               "$ref": "#/components/schemas/SuggestedMetric"
             },
-            "description": "The rows of this page, highest rank first."
+            "description": "The rows of this page, highest rank first. Empty for a reader without query access."
           },
           "failure_reason": {
             "type": [
@@ -484320,6 +485027,25 @@
             "writeOnly": true,
             "default": "set",
             "description": "How tags apply: 'set' replaces the ticket's current tags, 'add' keeps them and adds these, 'remove' deletes only these. Defaults to 'set'.\n\n* `add` - add\n* `remove` - remove\n* `set` - set"
+          },
+          "cc_participants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "description": "Email addresses copied (CC) on every reply sent from the ticket. Email tickets only. People on the list see the replies and can answer them. By default the list replaces the ticket's current CC recipients; see cc_participants_mode. A ticket takes up to 50 recipients. The requester is left out, because every reply already goes to them.",
+            "maxItems": 200
+          },
+          "cc_participants_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BulkUpdateTagsActionEnum"
+              }
+            ],
+            "writeOnly": true,
+            "default": "set",
+            "description": "How cc_participants applies: 'set' replaces the ticket's current CC recipients, 'add' keeps them and adds these, 'remove' deletes only these. Defaults to 'set'. Use 'add' or 'remove' to keep a recipient that an inbound email added since the ticket was read.\n\n* `add` - add\n* `remove` - remove\n* `set` - set"
           }
         }
       },
@@ -485753,7 +486479,7 @@
             "description": "The tool as the tools list shows it."
           },
           "bucketStarts": {
-            "description": "The start of each hour or day of the date range in the project's time zone, oldest first.",
+            "description": "The start of each bucket (five minutes, an hour or a day) of the date range in the project's time zone, oldest first.",
             "items": {
               "format": "date-time",
               "type": "string"
@@ -485828,7 +486554,7 @@
             "description": "How many tools the selection holds, and how many of them are failing."
           },
           "bucketStarts": {
-            "description": "The start of each hour or day of the date range in the project's time zone, oldest first.",
+            "description": "The start of each bucket (five minutes, an hour or a day) of the date range in the project's time zone, oldest first.",
             "items": {
               "format": "date-time",
               "type": "string"
@@ -485920,6 +486646,18 @@
             "description": "How far calls moved from the period of the same length before the date range, such as `+40%` or `was 0`. Null when the range has no previous period.",
             "title": "Changelabel"
           },
+          "previousCalls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many times generations called the tool in the period of the same length before the date range. Null when the range has no previous period.",
+            "title": "Previouscalls"
+          },
           "changeTone": {
             "$ref": "#/components/schemas/TraceMetricChangeTone",
             "description": "Always `neutral`, as more calls are neither good nor bad."
@@ -485987,6 +486725,7 @@
           "name",
           "calls",
           "changeLabel",
+          "previousCalls",
           "changeTone",
           "traces",
           "failureRate",
@@ -487758,6 +488497,7 @@
       },
       "TraceMetricBucketSize": {
         "enum": [
+          "five_minutes",
           "hour",
           "day"
         ],
@@ -487999,12 +488739,20 @@
             "description": "The width of each bucket."
           },
           "bucketStarts": {
-            "description": "The start of each hour or day of the date range in the project's time zone, oldest first, with no gaps.",
+            "description": "The start of each bucket (five minutes, an hour or a day, as `bucketSize` says) of the date range in the project's time zone, oldest first, with no gaps.",
             "items": {
               "format": "date-time",
               "type": "string"
             },
             "title": "Bucketstarts",
+            "type": "array"
+          },
+          "emptyBuckets": {
+            "description": "Whether each bucket holds no traces, lining up with `bucketStarts`. A tile's value in an empty bucket is null or zero.",
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Emptybuckets",
             "type": "array"
           },
           "lastBucketPartial": {
@@ -488028,6 +488776,7 @@
           "previousDateTo",
           "bucketSize",
           "bucketStarts",
+          "emptyBuckets",
           "lastBucketPartial",
           "tiles"
         ],
@@ -498506,7 +499255,7 @@
           },
           "hidden_topics": {
             "type": "integer",
-            "description": "How many of the scan's topics the payload leaves out for this reader. A topic is left out when its sessions read a table or view the reader is denied, or read data the scan could not trace to tables."
+            "description": "How many of the scan's topics the payload leaves out for this reader. A reader without query access gets no topics. For other readers, a topic is left out when its sessions read a table or view the reader is denied, or read data the scan could not trace to tables."
           }
         },
         "required": [
@@ -498956,6 +499705,7 @@
           },
           "is_staff": {
             "type": "boolean",
+            "readOnly": true,
             "title": "Staff status",
             "description": "Designates whether the user can log into this admin site."
           },
@@ -499226,6 +499976,7 @@
           "is_impersonated_reason",
           "is_impersonated_until",
           "is_organization_first_user",
+          "is_staff",
           "notification_locks",
           "onboarding_delegated_to_invite",
           "onboarding_delegated_to_organization_id",
@@ -513734,7 +514485,8 @@
               "string",
               "null"
             ],
-            "description": "Optimistic-concurrency guard: the head sha the edit is based on. A moved head is rejected with 409 and the current head; omit to write unguarded."
+            "description": "Optimistic-concurrency guard: the head sha the edit is based on. A moved head is rejected with 409 and the current head; omit to write unguarded.",
+            "pattern": "^[0-9a-f]{40}$"
           }
         },
         "required": [
@@ -518035,7 +518787,7 @@
                 "$ref": "#/components/schemas/WorkloadProviderKeyEnum"
               }
             ],
-            "description": "Stable identifier of the provider.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI"
+            "description": "Stable identifier of the provider.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
           },
           "name": {
             "type": "string",
@@ -518131,6 +518883,17 @@
             "type": "string",
             "readOnly": true,
             "description": "The CI config a job needs to get a token for PostHog, empty when the provider has none."
+          },
+          "free_condition_claims": {
+            "type": "boolean",
+            "description": "Whether a policy can require any claim of the token by name, instead of only condition_claims."
+          },
+          "max_token_lifetime_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The longest a token may live from iat to exp, or null when the provider sets no limit."
           }
         },
         "required": [
@@ -518141,8 +518904,10 @@
           "condition_presets",
           "default_presets",
           "docs_url",
+          "free_condition_claims",
           "issuer",
           "key",
+          "max_token_lifetime_seconds",
           "name",
           "required_condition_claims",
           "required_presets",
@@ -518156,10 +518921,11 @@
         "enum": [
           "github_actions",
           "gitlab",
-          "depot_ci"
+          "depot_ci",
+          "custom_oidc"
         ],
         "type": "string",
-        "description": "* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI"
+        "description": "* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
       },
       "WorkloadProvidersResponse": {
         "type": "object",
@@ -518170,6 +518936,14 @@
               "$ref": "#/components/schemas/WorkloadProvider"
             },
             "description": "Providers a policy can trust."
+          },
+          "custom_issuer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadProvider"
+              }
+            ],
+            "description": "How a policy that trusts your own OIDC issuer works: its subject claim and its conditions. The issuer is empty, because each such policy names its own. Needs a plan that includes custom OIDC issuers."
           },
           "job_settings": {
             "allOf": [
@@ -518195,6 +518969,7 @@
           }
         },
         "required": [
+          "custom_issuer",
           "grantable_scopes",
           "job_settings",
           "risky_scopes",
@@ -518216,7 +518991,7 @@
           },
           "issuer": {
             "type": "string",
-            "description": "The OIDC issuer of the workload provider, from the list of supported providers.",
+            "description": "The OIDC issuer: a supported provider's issuer, or for a custom_oidc policy the HTTPS URL of your own issuer, which must serve an OpenID Connect discovery document.",
             "maxLength": 255
           },
           "provider": {
@@ -518225,12 +519000,11 @@
                 "$ref": "#/components/schemas/WorkloadProviderKeyEnum"
               }
             ],
-            "readOnly": true,
-            "description": "The key of the workload provider the issuer belongs to. PostHog sets it from the issuer.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI"
+            "description": "The workload provider. Set custom_oidc to trust your own OIDC issuer. Otherwise PostHog sets it from the issuer. It can't change once the policy exists.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
           },
           "subject_name": {
             "type": "string",
-            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly.",
+            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required except for custom_oidc, where PostHog copies the subject.",
             "maxLength": 255
           },
           "subject": {
@@ -518295,10 +519069,8 @@
           "id",
           "issuer",
           "name",
-          "provider",
           "scopes",
           "subject",
-          "subject_name",
           "updated_at"
         ]
       },
@@ -518327,7 +519099,7 @@
               }
             ],
             "readOnly": true,
-            "description": "The key of the workload provider the issuer belongs to. PostHog sets it from the issuer.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI"
+            "description": "The key of the workload provider the issuer belongs to. PostHog sets it from the issuer.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
           },
           "provider_name": {
             "type": [
