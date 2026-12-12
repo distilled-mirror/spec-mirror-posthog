@@ -23991,6 +23991,56 @@
         ]
       }
     },
+    "/api/projects/{project_id}/ai_observability/pattern_focus_snapshots/{event_uuid}/": {
+      "get": {
+        "operationId": "ai_observability_pattern_focus_snapshots_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_uuid",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "ai_observability"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "ai_observability_clusters:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternRunFocus"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "No visible focus snapshot for this run."
+          },
+          "429": {
+            "description": "Too many queries are running for the project or organization."
+          }
+        },
+        "x-product": [
+          "ai_observability"
+        ]
+      }
+    },
     "/api/projects/{project_id}/ai_observability/people/": {
       "get": {
         "operationId": "ai_observability_people_list",
@@ -43131,10 +43181,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "maximum": 1000,
               "minimum": 1,
               "default": 10
             },
-            "description": "Number of items per page"
+            "description": "Number of items per page, at most 1000"
           },
           {
             "in": "query",
@@ -50083,6 +50134,15 @@
               "maxLength": 400
             },
             "description": "Only boards whose title contains this text."
+          },
+          {
+            "in": "query",
+            "name": "tags",
+            "schema": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "description": "Only boards with at least one of these tags: comma-separated tag names."
           }
         ],
         "tags": [
@@ -58358,8 +58418,7 @@
                 "$ref": "#/components/schemas/OnboardWarehouseTeamRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "security": [
           {
@@ -76570,10 +76629,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "maximum": 1000,
               "minimum": 1,
               "default": 10
             },
-            "description": "Number of items per page"
+            "description": "Number of items per page, at most 1000"
           },
           {
             "in": "query",
@@ -83336,10 +83396,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "maximum": 1000,
               "minimum": 1,
               "default": 10
             },
-            "description": "Number of items per page"
+            "description": "Number of items per page, at most 1000"
           },
           {
             "in": "query",
@@ -84526,10 +84587,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "maximum": 1000,
               "minimum": 1,
               "default": 10
             },
-            "description": "Number of items per page"
+            "description": "Number of items per page, at most 1000"
           },
           {
             "in": "query",
@@ -97616,7 +97678,7 @@
     "/api/projects/{project_id}/insights/activity/": {
       "get": {
         "operationId": "insights_all_activity_retrieve",
-        "description": "Project-wide audit trail across all insights — who created, edited, deleted, or restored insights, what changed (with before/after diffs), and when. Useful for surfacing what people (or agents) have been working on recently.",
+        "description": "Project-wide audit trail across all insights the current user can view — who created, edited, deleted, or restored insights, what changed (with before/after diffs), and when. Useful for surfacing what people (or agents) have been working on recently.",
         "parameters": [
           {
             "in": "query",
@@ -98196,7 +98258,7 @@
     "/api/projects/{project_id}/insights/viewed/": {
       "post": {
         "operationId": "insights_viewed_create",
-        "description": "Record that the current user has just viewed one or more insights. Submitted ids that do not belong to the current project or that point at deleted insights are silently dropped, as are views from impersonated staff-support sessions. Returns 201 on success regardless of how many ids were retained.",
+        "description": "Record that the current user has just viewed one or more insights. Submitted ids that do not belong to the current project, that point at deleted insights, or that point at insights the current user cannot view are silently dropped, as are views from impersonated staff-support sessions. Returns 201 on success regardless of how many ids were retained.",
         "parameters": [
           {
             "in": "query",
@@ -125012,6 +125074,13 @@
         "tags": [
           "notebooks"
         ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "activity_log:read"
+            ]
+          }
+        ],
         "responses": {
           "200": {
             "description": "No response body"
@@ -133936,39 +134005,108 @@
         "parameters": [
           {
             "in": "query",
+            "name": "collection_type",
+            "schema": {
+              "enum": [
+                "custom",
+                "synthetic"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "'custom' for user-created collections only, 'synthetic' for the built-in ones only.\n\n* `custom` - custom\n* `synthetic` - synthetic"
+          },
+          {
+            "in": "query",
             "name": "created_by",
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Only playlists created by this user ID."
           },
           {
-            "name": "limit",
-            "required": false,
             "in": "query",
-            "description": "Number of results to return per page.",
+            "name": "date_from",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only playlists last modified after this ISO 8601 time or relative offset like '-7d'."
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only playlists last modified before this ISO 8601 time or relative offset like '-7d'."
+          },
+          {
+            "in": "query",
+            "name": "limit",
             "schema": {
               "type": "integer",
-              "maximum": 500
-            }
+              "minimum": 0,
+              "default": 100
+            },
+            "description": "Number of playlists to return. Defaults to 100, also for 0. Values above 500 are capped."
           },
           {
-            "name": "offset",
-            "required": false,
             "in": "query",
-            "description": "The initial index from which to return the results.",
+            "name": "offset",
             "schema": {
-              "type": "integer"
-            }
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Number of playlists to skip. Defaults to 0."
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "type": "string"
+            },
+            "description": "'last_modified_at', 'created_at' or 'name', with a '-' prefix for descending. Defaults to '-last_modified_at', which is also used for any other value."
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
           },
           {
             "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only playlists whose name, generated name or, for built-in collections, description contains this, case-insensitive."
+          },
+          {
+            "in": "query",
+            "name": "session_recording_id",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only playlists that contain this recording."
+          },
+          {
+            "in": "query",
             "name": "short_id",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Only the playlist with this short ID."
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "enum": [
+                "collection",
+                "filters"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only playlists of this type.\n\n* `collection` - Collection\n* `filters` - Filters"
           }
         ],
         "tags": [
@@ -134256,7 +134394,28 @@
     "/api/projects/{project_id}/session_recording_playlists/{short_id}/recordings/": {
       "get": {
         "operationId": "session_recording_playlists_recordings_retrieve",
+        "summary": "List the recordings in a playlist",
         "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            },
+            "description": "Number of recordings to return. Defaults to 50."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Number of recordings to skip. Defaults to 0."
+          },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
           },
@@ -134282,7 +134441,14 @@
         ],
         "responses": {
           "200": {
-            "description": "No response body"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRecordingListResponse"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "x-product": [
@@ -134439,6 +134605,15 @@
               "minLength": 1
             },
             "description": "Only recordings that started at or before this time: an ISO 8601 timestamp or a relative offset."
+          },
+          {
+            "in": "query",
+            "name": "event_match_scope",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Where event filters must match: 'session' (default) matches events anywhere in the session, 'recording' only matches events from one minute before the recording starts until one minute after it ends."
           },
           {
             "in": "query",
@@ -134610,6 +134785,7 @@
       },
       "put": {
         "operationId": "session_recordings_update",
+        "summary": "Mark a session recording as viewed or analyzed",
         "parameters": [
           {
             "in": "path",
@@ -134633,17 +134809,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SessionRecording"
+                "$ref": "#/components/schemas/SessionRecordingUpdate"
               }
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/SessionRecording"
+                "$ref": "#/components/schemas/SessionRecordingUpdate"
               }
             },
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/SessionRecording"
+                "$ref": "#/components/schemas/SessionRecordingUpdate"
               }
             }
           }
@@ -134660,7 +134836,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionRecording"
+                  "$ref": "#/components/schemas/SessionRecordingUpdateResponse"
                 }
               }
             },
@@ -134674,6 +134850,7 @@
       },
       "patch": {
         "operationId": "session_recordings_partial_update",
+        "summary": "Mark a session recording as viewed or analyzed",
         "parameters": [
           {
             "in": "path",
@@ -134697,17 +134874,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedSessionRecording"
+                "$ref": "#/components/schemas/PatchedSessionRecordingUpdate"
               }
             },
             "application/x-www-form-urlencoded": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedSessionRecording"
+                "$ref": "#/components/schemas/PatchedSessionRecordingUpdate"
               }
             },
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedSessionRecording"
+                "$ref": "#/components/schemas/PatchedSessionRecordingUpdate"
               }
             }
           }
@@ -134724,7 +134901,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionRecording"
+                  "$ref": "#/components/schemas/SessionRecordingUpdateResponse"
                 }
               }
             },
@@ -146802,6 +146979,114 @@
         ]
       }
     },
+    "/api/projects/{project_id}/signals/source_configs/github_repositories/": {
+      "get": {
+        "operationId": "signals_source_configs_github_repositories_retrieve",
+        "description": "List every repository whose issues a GitHub source of this project imports, and whether each is paused as a signal source. The GitHub issue source config turns all of them on or off, and a paused repository emits no signals while that config is on. Pausing does not stop the warehouse sync.",
+        "summary": "List GitHub issue repositories",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:read",
+              "external_data_source:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:read",
+              "external_data_source:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubIssuesRepositoryList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/signals/source_configs/github_repositories/pause/": {
+      "post": {
+        "operationId": "signals_source_configs_github_repositories_pause_create",
+        "description": "Pause or resume one repository of the GitHub issue source. Issues from a paused repository never become signals, and the warehouse keeps syncing them. Creates the GitHub issue source config, turned off, when the project has none. A public repository can't be resumed, because issues from a public repository never become signals. Resuming does not start a warehouse table that is off: when the repository's `syncing` is false, turn its issues table on in the data warehouse. Returns every repository with its new state.",
+        "summary": "Pause or resume a GitHub issue repository",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubIssuesRepositoryPauseRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubIssuesRepositoryPauseRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubIssuesRepositoryPauseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:write",
+              "external_data_source:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:write",
+              "external_data_source:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubIssuesRepositoryList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
     "/api/projects/{project_id}/signals/source_spend/": {
       "get": {
         "operationId": "signals_source_spend",
@@ -149673,10 +149958,11 @@
             "name": "limit",
             "schema": {
               "type": "integer",
+              "maximum": 1000,
               "minimum": 1,
               "default": 10
             },
-            "description": "Number of items per page"
+            "description": "Number of items per page, at most 1000"
           },
           {
             "in": "query",
@@ -213185,6 +213471,11 @@
           "copy_access_from_dashboard": {
             "type": "integer",
             "description": "The id of a classic dashboard whose access rules the new board gets, written as rules on the board. You must be able to manage access to that dashboard. The board is created only if every rule is copied."
+          },
+          "copy_access_from_board": {
+            "type": "string",
+            "description": "The `uid` of a board whose own access rules the new board gets, as when duplicating it, so a copy is never more open than its source. You must be able to view that board.",
+            "maxLength": 100
           }
         },
         "required": [
@@ -213213,10 +213504,6 @@
               "type": "string"
             },
             "description": "The document's `tags` when it was last saved."
-          },
-          "folder": {
-            "type": "string",
-            "description": "The document's `folder`: folder titles separated by `/`. Empty for the top level."
           },
           "version": {
             "type": "integer",
@@ -213285,7 +213572,6 @@
         "required": [
           "created_at",
           "created_by_id",
-          "folder",
           "id",
           "last_modified_at",
           "last_modified_by_id",
@@ -213322,10 +213608,6 @@
               "type": "string"
             },
             "description": "The document's `tags` when it was last saved."
-          },
-          "folder": {
-            "type": "string",
-            "description": "The document's `folder`: folder titles separated by `/`. Empty for the top level."
           },
           "version": {
             "type": "integer",
@@ -213411,7 +213693,6 @@
           "created_at",
           "created_by",
           "created_by_id",
-          "folder",
           "id",
           "last_modified_at",
           "last_modified_by_id",
@@ -226102,6 +226383,10 @@
             },
             "description": "PostHog property filters that scope this clustering job. Empty array means no filters."
           },
+          "focus": {
+            "type": "string",
+            "maxLength": 2000
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -236306,7 +236591,7 @@
               "$ref": "#/components/schemas/CustomPropertyReference"
             },
             "readOnly": true,
-            "description": "Workflows that use this property, resolved by definition id when the caller can view workflows."
+            "description": "Workflows and feature flags that use this property. Each kind is listed only when the caller can view it."
           },
           "has_workflow_reference": {
             "type": "boolean",
@@ -236405,22 +236690,22 @@
           "id": {
             "type": "string",
             "readOnly": true,
-            "description": "Id of the referring entity (e.g. the workflow id)."
+            "description": "Id of the referring workflow or feature flag."
           },
           "name": {
             "type": "string",
             "readOnly": true,
-            "description": "Display name of the referring entity."
+            "description": "Display name of the referring entity. The flag key for a feature flag."
           },
           "status": {
             "type": "string",
             "readOnly": true,
-            "description": "Status of the referring entity (e.g. workflow status)."
+            "description": "Status of the referring entity: the workflow status, or 'active' or 'inactive' for a feature flag."
           },
           "type": {
             "type": "string",
             "readOnly": true,
-            "description": "Kind of reference. Currently always 'workflow'."
+            "description": "Kind of reference: 'workflow' for a workflow that sets this property, 'feature_flag' for a flag whose release conditions filter on it."
           }
         },
         "required": [
@@ -239291,6 +239576,17 @@
               }
             ]
           },
+          "color": {
+            "description": "Accent color of an insight tile, shown as a strip before its title. Other tile types do not show it. Null removes the color. A tile read back with white has no color.\n\n* `black` - Black\n* `blue` - Blue\n* `green` - Green\n* `purple` - Purple",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DashboardTileColorEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
           "widget": {
             "allOf": [
               {
@@ -239760,6 +240056,16 @@
           "dashboard_id",
           "id"
         ]
+      },
+      "DashboardTileColorEnum": {
+        "enum": [
+          "black",
+          "blue",
+          "green",
+          "purple"
+        ],
+        "type": "string",
+        "description": "* `black` - Black\n* `blue` - Blue\n* `green` - Green\n* `purple` - Purple"
       },
       "DashboardTileGroup": {
         "type": "object",
@@ -241656,9 +241962,11 @@
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 255
             },
-            "description": "Free-form string labels for grouping and filtering."
+            "description": "The check's tags, lowercased and sorted. Writing them replaces every tag the check has.",
+            "maxItems": 100
           },
           "owner": {
             "type": [
@@ -241856,9 +242164,11 @@
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 255
             },
-            "description": "Free-form string labels for grouping and filtering."
+            "description": "The check's tags, lowercased and sorted. Writing them replaces every tag the check has.",
+            "maxItems": 100
           },
           "owner": {
             "type": [
@@ -242412,9 +242722,11 @@
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 255
             },
-            "description": "Free-form string labels for grouping and filtering."
+            "description": "The check's tags, lowercased and sorted. Writing them replaces every tag the check has.",
+            "maxItems": 100
           },
           "owner": {
             "type": [
@@ -285109,7 +285421,7 @@
           },
           "properties_matched": {
             "type": "boolean",
-            "description": "True when every property in this condition evaluated to true, regardless of whether this condition was the eventual winner."
+            "description": "True when every property in this condition evaluated to true, regardless of whether this condition was the eventual winner. Absent for a condition with an account property when the requesting user doesn't have view access to every account."
           },
           "explanation": {
             "type": "string",
@@ -285121,8 +285433,11 @@
             "description": "Rollout percentage for this condition (0.0-100.0)"
           },
           "rollout_excluded": {
-            "type": "boolean",
-            "description": "Whether this condition matched properties but was excluded due to rollout"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether this condition matched properties but was excluded due to rollout. Null for a condition with an account property when the requesting user doesn't have view access to every account."
           },
           "variant": {
             "type": [
@@ -285209,8 +285524,11 @@
             "description": "Actual property value from user. Null when the property is not set, or when property access control hides it from the requesting user."
           },
           "matched": {
-            "type": "boolean",
-            "description": "Whether this property condition matched"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether this property condition matched. Null for an account property when the requesting user doesn't have view access to every account."
           },
           "explanation": {
             "type": "string",
@@ -285421,7 +285739,7 @@
                 "$ref": "#/components/schemas/PropertyGroupTypeEnum"
               }
             ],
-            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group"
+            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties. An `account_custom_property` filter's key is the id of a customer analytics account custom property, and it is only valid in a condition aggregated by the team's account group type.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group\n* `account_custom_property` - account_custom_property"
           },
           "cohort_name": {
             "type": [
@@ -285469,7 +285787,7 @@
                 "$ref": "#/components/schemas/PropertyGroupTypeEnum"
               }
             ],
-            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group"
+            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties. An `account_custom_property` filter's key is the id of a customer analytics account custom property, and it is only valid in a condition aggregated by the team's account group type.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group\n* `account_custom_property` - account_custom_property"
           },
           "cohort_name": {
             "type": [
@@ -285577,7 +285895,7 @@
                 "$ref": "#/components/schemas/PropertyGroupTypeEnum"
               }
             ],
-            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group"
+            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties. An `account_custom_property` filter's key is the id of a customer analytics account custom property, and it is only valid in a condition aggregated by the team's account group type.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group\n* `account_custom_property` - account_custom_property"
           },
           "cohort_name": {
             "type": [
@@ -285644,7 +285962,7 @@
                 "$ref": "#/components/schemas/PropertyGroupTypeEnum"
               }
             ],
-            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group"
+            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties. An `account_custom_property` filter's key is the id of a customer analytics account custom property, and it is only valid in a condition aggregated by the team's account group type.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group\n* `account_custom_property` - account_custom_property"
           },
           "cohort_name": {
             "type": [
@@ -285728,7 +286046,7 @@
                 "$ref": "#/components/schemas/PropertyGroupTypeEnum"
               }
             ],
-            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group"
+            "description": "Property filter type. Set it on every property. Use `group` with `group_type_index` to filter on a group's properties. An `account_custom_property` filter's key is the id of a customer analytics account custom property, and it is only valid in a condition aggregated by the team's account group type.\n\n* `cohort` - cohort\n* `person` - person\n* `group` - group\n* `account_custom_property` - account_custom_property"
           },
           "cohort_name": {
             "type": [
@@ -295441,6 +295759,94 @@
         ],
         "title": "GithubIssueSignalExtra",
         "type": "object"
+      },
+      "GithubIssuesRepository": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "The repository as `owner/repo`."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "True when issues from this repository never become signals. The warehouse keeps syncing the repository either way."
+          },
+          "syncing": {
+            "type": "boolean",
+            "description": "True when the warehouse syncs this repository's issues table. A repository whose table does not sync produces no signals, whether or not it is paused."
+          },
+          "sync_status": {
+            "description": "State of the warehouse import of this repository's issues: `running`, `failed`, or `completed`. `failed` also covers a sync stopped by a billing limit. Null before the first sync.\n\n* `running` - running\n* `completed` - completed\n* `failed` - failed",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SignalSourceSyncStatusEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "schema_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Ids of this repository's warehouse issues tables, one for each GitHub source that imports it."
+          },
+          "visibility": {
+            "description": "The repository's visibility on GitHub: `public`, `private`, or `internal`. Issues from a public repository never become signals, and it can't be resumed. Null until PostHog has read the visibility, which it does on the repository's next sync; until then its issues don't become signals either.\n\n* `public` - Public\n* `private` - Private\n* `internal` - Internal",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SignalGithubRepositoryVisibilityVisibilityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          }
+        },
+        "required": [
+          "paused",
+          "repository",
+          "schema_ids",
+          "sync_status",
+          "syncing",
+          "visibility"
+        ]
+      },
+      "GithubIssuesRepositoryList": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubIssuesRepository"
+            },
+            "description": "Every repository whose issues a GitHub source of this project imports, sorted by name."
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "GithubIssuesRepositoryPauseRequest": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "`owner/repo` of a repository that a GitHub source of this project imports issues from. Case-insensitive.",
+            "maxLength": 255
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "True to stop issues from this repository becoming signals, false to let them through again."
+          }
+        },
+        "required": [
+          "paused",
+          "repository"
+        ]
       },
       "GithubSecretScanningScannerFindingSignalExtra": {
         "additionalProperties": false,
@@ -306507,6 +306913,13 @@
         ],
         "title": "HubspotTicketSignalExtra",
         "type": "object"
+      },
+      "IPRestrictionFeatureAreaEnum": {
+        "enum": [
+          "scim"
+        ],
+        "type": "string",
+        "description": "* `scim` - SCIM"
       },
       "IQRDetectorConfig": {
         "additionalProperties": false,
@@ -353536,13 +353949,13 @@
         "type": "object",
         "properties": {
           "schema_name": {
-            "type": "string",
-            "description": "Schema name for this project's data in the organization's warehouse. Lowercase letters, numbers, and underscores only, max 63 characters. Must be unique within the organization and cannot be changed later."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Schema name for this project's data in legacy DuckLake warehouses. Lowercase letters, numbers, and underscores only, max 63 characters. Optional — Hoglake warehouses default to team_<project_id>."
           }
-        },
-        "required": [
-          "schema_name"
-        ]
+        }
       },
       "OnboardWarehouseTeamResponse": {
         "type": "object",
@@ -354455,6 +354868,33 @@
           "ip_restrictions_enabled": {
             "type": "boolean",
             "description": "When False, the IP allowlist is kept but not enforced."
+          },
+          "ip_restrictions_excluded_feature_areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IPRestrictionFeatureAreaEnum"
+            },
+            "description": "Feature areas excluded from organization IP restrictions.",
+            "maxItems": 1
+          },
+          "ip_restrictions_excluded_user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "IDs of organization members excluded from IP restrictions. Visible to organization admins.",
+            "maxItems": 2200
+          },
+          "ip_restrictions_expected_excluded_user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "writeOnly": true,
+            "description": "The member IDs currently excluded from IP restrictions. Required when replacing the list.",
+            "maxItems": 2200
           },
           "ip_restrictions_warning": {
             "type": [
@@ -368282,6 +368722,10 @@
             },
             "description": "PostHog property filters that scope this clustering job. Empty array means no filters."
           },
+          "focus": {
+            "type": "string",
+            "maxLength": 2000
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -369190,7 +369634,7 @@
               "$ref": "#/components/schemas/CustomPropertyReference"
             },
             "readOnly": true,
-            "description": "Workflows that use this property, resolved by definition id when the caller can view workflows."
+            "description": "Workflows and feature flags that use this property. Each kind is listed only when the caller can view it."
           },
           "has_workflow_reference": {
             "type": "boolean",
@@ -369756,9 +370200,11 @@
           "tags": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 255
             },
-            "description": "Free-form string labels for grouping and filtering."
+            "description": "The check's tags, lowercased and sorted. Writing them replaces every tag the check has.",
+            "maxItems": 100
           },
           "owner": {
             "type": [
@@ -377270,6 +377716,33 @@
             "type": "boolean",
             "description": "When False, the IP allowlist is kept but not enforced."
           },
+          "ip_restrictions_excluded_feature_areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IPRestrictionFeatureAreaEnum"
+            },
+            "description": "Feature areas excluded from organization IP restrictions.",
+            "maxItems": 1
+          },
+          "ip_restrictions_excluded_user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "IDs of organization members excluded from IP restrictions. Visible to organization admins.",
+            "maxItems": 2200
+          },
+          "ip_restrictions_expected_excluded_user_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "writeOnly": true,
+            "description": "The member IDs currently excluded from IP restrictions. Required when replacing the list.",
+            "maxItems": 2200
+          },
           "ip_restrictions_warning": {
             "type": [
               "string",
@@ -379532,197 +380005,6 @@
           }
         }
       },
-      "PatchedSessionRecording": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "readOnly": true
-          },
-          "distinct_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "viewed": {
-            "type": "boolean",
-            "readOnly": true
-          },
-          "viewers": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "readOnly": true
-          },
-          "recording_duration": {
-            "type": "integer",
-            "readOnly": true
-          },
-          "active_seconds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "inactive_seconds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "start_time": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "readOnly": true
-          },
-          "end_time": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "readOnly": true
-          },
-          "click_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "keypress_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "mouse_activity_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "console_log_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "console_warn_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "console_error_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "start_url": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "person": {
-            "$ref": "#/components/schemas/MinimalPerson"
-          },
-          "retention_period_days": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "expiry_time": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "readOnly": true
-          },
-          "recording_ttl": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "snapshot_source": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "snapshot_library": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "readOnly": true
-          },
-          "ongoing": {
-            "type": "boolean",
-            "readOnly": true
-          },
-          "activity_score": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "readOnly": true
-          },
-          "external_references": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            },
-            "description": "Load external references (linked issues) for this recording",
-            "readOnly": true
-          },
-          "matches_filters": {
-            "type": "boolean",
-            "readOnly": true,
-            "description": "Whether this recording matched the filters of the listing query that returned it. False only when a recording requested via session_recording_id was included despite not matching the filters."
-          },
-          "total_size": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true,
-            "description": "Total stored size of the recording's snapshot data in bytes. Only populated when the recording's metadata is loaded, e.g. on retrieve; null in list responses."
-          },
-          "event_count": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "readOnly": true,
-            "description": "Number of captured rrweb events in the recording. Only populated when the recording's metadata is loaded, e.g. on retrieve; null in list responses."
-          }
-        }
-      },
       "PatchedSessionRecordingPlaylist": {
         "type": "object",
         "properties": {
@@ -379839,6 +380121,24 @@
             ],
             "writeOnly": true,
             "description": "How the PostHog app created the playlist, for product analytics. Not stored.\n\n* `new` - new\n* `pin` - pin\n* `duplicate` - duplicate"
+          }
+        }
+      },
+      "PatchedSessionRecordingUpdate": {
+        "type": "object",
+        "properties": {
+          "viewed": {
+            "type": "boolean",
+            "description": "Mark the recording as viewed by the requesting user."
+          },
+          "analyzed": {
+            "type": "boolean",
+            "description": "Record that the requesting user analyzed the recording, for product analytics."
+          },
+          "player_metadata": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Player state at the time of the update, such as duration and snapshot source, sent with the analytics event. Not stored."
           }
         }
       },
@@ -380091,7 +380391,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Per-source settings as a JSON object. Keys read by the emission actionability gate on sources that define one (most data warehouse imports, and Conversations): `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. The emission actionability gate applies it when deciding which records become signals; rules apply from the next sync and nothing already emitted is retracted. `default_not_actionable` (boolean, default false) flips the gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. Other sources store these keys without reading them yet; future pipeline stages will consume the same steering text. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
+            "description": "Per-source settings as a JSON object. Keys read by the emission actionability gate on sources that define one (most data warehouse imports, and Conversations): `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. The emission actionability gate applies it when deciding which records become signals; rules apply from the next sync and nothing already emitted is retracted. `default_not_actionable` (boolean, default false) flips the gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. Other sources store these keys without reading them yet; future pipeline stages will consume the same steering text. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. The GitHub issue source (`source_product=github`, `source_type=issue`) also keeps a list of paused repositories, which this field never returns or accepts: read and change it with the GitHub repositories endpoints. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
           },
           "config_set": {
             "type": "object",
@@ -383110,6 +383410,21 @@
             "type": "boolean",
             "description": "Whether the policy can mint tokens. Disabling it cuts off its tokens."
           },
+          "service_account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadServiceAccount"
+              }
+            ],
+            "readOnly": true,
+            "description": "The service account tokens from this policy act as."
+          },
+          "service_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "writeOnly": true,
+            "description": "The ID of the service account tokens from this policy act as."
+          },
           "created_by": {
             "oneOf": [
               {
@@ -384933,6 +385248,19 @@
           "event"
         ],
         "title": "PathsV2StepSource",
+        "type": "object"
+      },
+      "PatternRunFocus": {
+        "properties": {
+          "focus": {
+            "title": "Focus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "focus"
+        ],
+        "title": "PatternRunFocus",
         "type": "object"
       },
       "PatternsDiffSourceEnum": {
@@ -393269,10 +393597,11 @@
         "enum": [
           "cohort",
           "person",
-          "group"
+          "group",
+          "account_custom_property"
         ],
         "type": "string",
-        "description": "* `cohort` - cohort\n* `person` - person\n* `group` - group"
+        "description": "* `cohort` - cohort\n* `person` - person\n* `group` - group\n* `account_custom_property` - account_custom_property"
       },
       "PropertyGroupsMode": {
         "enum": [
@@ -394238,13 +394567,15 @@
             "description": "Name for the new database"
           },
           "schema_name": {
-            "type": "string",
-            "description": "Schema name for the provisioning project's data in the warehouse. Lowercase letters, numbers, and underscores only, max 63 characters. Cannot be changed later. Required — the first project gets its own schema, and other projects pick theirs when they join."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Schema name for the provisioning project's data in legacy DuckLake warehouses. Lowercase letters, numbers, and underscores only, max 63 characters. Optional — Hoglake warehouses default to team_<project_id>."
           }
         },
         "required": [
-          "database_name",
-          "schema_name"
+          "database_name"
         ]
       },
       "ProvisionWarehouseResponse": {
@@ -424998,8 +425329,11 @@
             "description": "Optional ISO-8601 expiry for a memory that's only true for a while (a cooldown, a window you're watching). After this time the entry drops out of searches, so you don't have to come back and forget it. Omit for a durable memory — every write sets the whole entry, so omitting it on a later write clears an expiry set earlier. Best-effort — a value that can't be parsed or is already in the past is dropped (the memory stays durable), not rejected, so the memory write is never lost."
           },
           "if_updated_at": {
-            "type": "string",
-            "description": "Optional precondition: the `updated_at` you read for this key from `scout-scratchpad-search`, sent back unchanged. The write happens only when the stored entry still has this `updated_at`. When the entry changed since you read it, or no entry has this key, nothing is written and the call returns 409 with the entry's current `updated_at`. Read the entry again and decide. Omit it to overwrite unconditionally. A value that can't be parsed is rejected, not dropped."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional precondition: the `updated_at` you read for this key from `scout-scratchpad-search`, sent back unchanged. The write happens only when the stored entry still has this `updated_at`. When the entry changed since you read it, or no entry has this key, nothing is written and the call returns 409 with the entry's current `updated_at`. Read the entry again and decide. Omit it or pass null to overwrite unconditionally. A value that can't be parsed is rejected, not dropped."
           }
         },
         "required": [
@@ -453076,7 +453410,7 @@
                 "type": "null"
               }
             ],
-            "description": "The session's title: the user's message its first trace answered, cut at 200 characters. The first trace is the one whose first event came earliest, ties broken by trace id. Null when there is nothing to show, when the AI events retention no longer holds the session, or when the message could not be read and `inputMissingReason` says why.",
+            "description": "The session's title: the user's message its first trace answered, cut at 200 characters. The first trace is the one whose first event came earliest, ties broken by trace id. Null when there is none, and `inputMissingReason` says why.",
             "title": "Input"
           },
           "inputMissingReason": {
@@ -453088,7 +453422,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why `input` is null: `too_large` when the message is too large to preview, `timed_out` when the page ran out of time before reading it. Set only when `input` is null. Null with a null `input` means there is nothing to show."
+            "description": "Why `input` is null: `too_large` when it is too large to preview, `timed_out` when the page ran out of time before reading it, `not_stored` when the AI events store holds no event of the trace (past its retention), `no_generation` when the trace has no generation and no trace-level state to preview, `not_captured` when the event sent no value for this side, `no_message` when the input holds no user message with text. `not_stored` also covers a session the AI events store no longer holds. Set only when `input` is null. Null with a null `input` when the input could not be read or the requester may not see it."
           }
         },
         "required": [
@@ -453939,7 +454273,7 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "True when no deletion attempt failed. IDs that were not found, or that the caller lacks edit access to, are skipped rather than failed — compare deleted_count to total_requested to detect skips."
+            "description": "True when no deletion attempt failed. IDs that were not found, or that the caller lacks edit access to, are skipped rather than failed, and appear in neither deleted_ids nor failed_ids."
           },
           "deleted_count": {
             "type": "integer",
@@ -453955,10 +454289,18 @@
               "type": "string"
             },
             "description": "Session IDs that were found but could not be deleted. These can be retried."
+          },
+          "deleted_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Session IDs that were deleted. Requested IDs in neither this list nor failed_ids were skipped."
           }
         },
         "required": [
           "deleted_count",
+          "deleted_ids",
           "failed_ids",
           "success",
           "total_requested"
@@ -454614,6 +454956,36 @@
         ],
         "title": "SessionRecordingType",
         "type": "object"
+      },
+      "SessionRecordingUpdate": {
+        "type": "object",
+        "properties": {
+          "viewed": {
+            "type": "boolean",
+            "description": "Mark the recording as viewed by the requesting user."
+          },
+          "analyzed": {
+            "type": "boolean",
+            "description": "Record that the requesting user analyzed the recording, for product analytics."
+          },
+          "player_metadata": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Player state at the time of the update, such as duration and snapshot source, sent with the analytics event. Not stored."
+          }
+        }
+      },
+      "SessionRecordingUpdateResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Always true when the request succeeds."
+          }
+        },
+        "required": [
+          "success"
+        ]
       },
       "SessionReplayListWidgetCatalogEntryOpenApi": {
         "type": "object",
@@ -456878,6 +457250,15 @@
         ],
         "type": "string",
         "description": "* `string` - string\n* `integer` - integer\n* `number` - number\n* `boolean` - boolean\n* `datetime` - datetime\n* `array<string>` - array<string>\n* `array<integer>` - array<integer>\n* `array<number>` - array<number>\n* `array<boolean>` - array<boolean>"
+      },
+      "SignalGithubRepositoryVisibilityVisibilityEnum": {
+        "enum": [
+          "public",
+          "private",
+          "internal"
+        ],
+        "type": "string",
+        "description": "* `public` - Public\n* `private` - Private\n* `internal` - Internal"
       },
       "SignalMatchMetadata": {
         "oneOf": [
@@ -462451,7 +462832,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Per-source settings as a JSON object. Keys read by the emission actionability gate on sources that define one (most data warehouse imports, and Conversations): `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. The emission actionability gate applies it when deciding which records become signals; rules apply from the next sync and nothing already emitted is retracted. `default_not_actionable` (boolean, default false) flips the gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. Other sources store these keys without reading them yet; future pipeline stages will consume the same steering text. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
+            "description": "Per-source settings as a JSON object. Keys read by the emission actionability gate on sources that define one (most data warehouse imports, and Conversations): `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. The emission actionability gate applies it when deciding which records become signals; rules apply from the next sync and nothing already emitted is retracted. `default_not_actionable` (boolean, default false) flips the gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. Other sources store these keys without reading them yet; future pipeline stages will consume the same steering text. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. The GitHub issue source (`source_product=github`, `source_type=issue`) also keeps a list of paused repositories, which this field never returns or accepts: read and change it with the GitHub repositories endpoints. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
           },
           "config_set": {
             "type": "object",
@@ -462936,7 +463317,8 @@
           "completed",
           "failed"
         ],
-        "type": "string"
+        "type": "string",
+        "description": "* `running` - running\n* `completed` - completed\n* `failed` - failed"
       },
       "SignalSourceType": {
         "enum": [
@@ -489571,6 +489953,18 @@
       },
       "TracePerson": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person's UUID: the person the distinct id maps to, else the person UUID stored on the event, which the people list uses for a person captured without a profile. Null when neither is known.",
+            "title": "Id"
+          },
           "distinctId": {
             "title": "Distinctid",
             "type": "string"
@@ -489581,6 +489975,7 @@
           }
         },
         "required": [
+          "id",
           "distinctId",
           "label"
         ],
@@ -489629,7 +490024,7 @@
                 "type": "null"
               }
             ],
-            "description": "The user's message the trace answered, cut at 200 characters. Null when there is nothing to show, or when it could not be read and `inputMissingReason` says why.",
+            "description": "The user's message the trace answered, cut at 200 characters. Null when there is none, and `inputMissingReason` says why.",
             "title": "Input"
           },
           "output": {
@@ -489641,7 +490036,7 @@
                 "type": "null"
               }
             ],
-            "description": "The trace's answer, cut at 200 characters. Null when there is nothing to show, or when it could not be read and `outputMissingReason` says why.",
+            "description": "The trace's answer, cut at 200 characters. Null when there is none, and `outputMissingReason` says why.",
             "title": "Output"
           },
           "inputMissingReason": {
@@ -489653,7 +490048,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why `input` is null: `too_large` when the message is too large to preview, `timed_out` when the page ran out of time before reading it. Set only when `input` is null. Null with a null `input` means there is nothing to show."
+            "description": "Why `input` is null: `too_large` when it is too large to preview, `timed_out` when the page ran out of time before reading it, `not_stored` when the AI events store holds no event of the trace (past its retention), `no_generation` when the trace has no generation and no trace-level state to preview, `not_captured` when the event sent no value for this side, `no_message` when the input holds no user message with text. Set only when `input` is null. Null with a null `input` when the input could not be read or the requester may not see it."
           },
           "outputMissingReason": {
             "anyOf": [
@@ -489664,7 +490059,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why `output` is null: `too_large` when the answer is too large to preview, `timed_out` when the page ran out of time before reading it. Set only when `output` is null. Null with a null `output` means there is nothing to show."
+            "description": "Why `output` is null: `too_large` when it is too large to preview, `timed_out` when the page ran out of time before reading it, `not_stored` when the AI events store holds no event of the trace (past its retention), `no_generation` when the trace has no generation and no trace-level state to preview, `not_captured` when the event sent no value for this side, `no_message` when the output holds no answer. Set only when `output` is null. Null with a null `output` when the output could not be read or the requester may not see it."
           }
         },
         "required": [
@@ -489697,7 +490092,11 @@
       "TracePreviewMissingReason": {
         "enum": [
           "too_large",
-          "timed_out"
+          "timed_out",
+          "not_stored",
+          "no_generation",
+          "not_captured",
+          "no_message"
         ],
         "title": "TracePreviewMissingReason",
         "type": "string"
@@ -490695,6 +491094,14 @@
         ],
         "title": "TraceSentimentList",
         "type": "object"
+      },
+      "TraceSideUnreadReason": {
+        "enum": [
+          "too_large",
+          "timed_out"
+        ],
+        "title": "TraceSideUnreadReason",
+        "type": "string"
       },
       "TraceSpanBreakdownOrderBy": {
         "enum": [
@@ -492735,7 +493142,7 @@
           "inputMissingReason": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TracePreviewMissingReason"
+                "$ref": "#/components/schemas/TraceSideUnreadReason"
               },
               {
                 "type": "null"
@@ -492746,7 +493153,7 @@
           "outputMissingReason": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TracePreviewMissingReason"
+                "$ref": "#/components/schemas/TraceSideUnreadReason"
               },
               {
                 "type": "null"
@@ -518976,6 +519383,29 @@
           "supported"
         ]
       },
+      "WorkloadServiceAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The service account's ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "The service account's display name."
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the account is enabled. A disabled account's policy mints no tokens."
+          }
+        },
+        "required": [
+          "id",
+          "is_active",
+          "name"
+        ]
+      },
       "WorkloadTrustPolicy": {
         "type": "object",
         "properties": {
@@ -519040,6 +519470,21 @@
             "type": "boolean",
             "description": "Whether the policy can mint tokens. Disabling it cuts off its tokens."
           },
+          "service_account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadServiceAccount"
+              }
+            ],
+            "readOnly": true,
+            "description": "The service account tokens from this policy act as."
+          },
+          "service_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "writeOnly": true,
+            "description": "The ID of the service account tokens from this policy act as."
+          },
           "created_by": {
             "oneOf": [
               {
@@ -519070,6 +519515,8 @@
           "issuer",
           "name",
           "scopes",
+          "service_account",
+          "service_account_id",
           "subject",
           "updated_at"
         ]
