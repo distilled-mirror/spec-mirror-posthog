@@ -31629,7 +31629,7 @@
             "description": "A training run is already in progress, the pipeline is paused, the pipeline's target or creator is no longer valid, or the pipeline is a draft and the project already has its limit of live pipelines."
           },
           "403": {
-            "description": "The organization is deactivated or pending deletion (code 'organization_deactivated'), autoresearch is not enabled for the caller, or the request comes from inside a sandbox."
+            "description": "The organization is deactivated or pending deletion (code 'organization_deactivated'), the organization has not approved AI data processing (code 'ai_data_processing_not_approved'), autoresearch is not enabled for the caller, or the request comes from inside a sandbox."
           },
           "404": {
             "description": "The pipeline does not exist or is archived."
@@ -134069,6 +134069,15 @@
             "description": "'last_modified_at', 'created_at' or 'name', with a '-' prefix for descending. Defaults to '-last_modified_at', which is also used for any other value."
           },
           {
+            "in": "query",
+            "name": "pinned",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only pinned playlists."
+          },
+          {
             "$ref": "#/components/parameters/ProjectIdPath"
           },
           {
@@ -134107,6 +134116,15 @@
               "minLength": 1
             },
             "description": "Only playlists of this type.\n\n* `collection` - Collection\n* `filters` - Filters"
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only playlists created by the requesting user."
           }
         ],
         "tags": [
@@ -134581,6 +134599,33 @@
           },
           {
             "in": "query",
+            "name": "add_events_to_property_queries",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "'1' to also match person and session property filters against event properties."
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Cursor from a previous response's `next_cursor`, to load the next page."
+          },
+          {
+            "in": "query",
+            "name": "comment_text",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only recordings with a comment matching this recording property filter. Send it JSON-encoded."
+          },
+          {
+            "in": "query",
             "name": "console_log_filters",
             "schema": {
               "type": "string",
@@ -134608,6 +134653,15 @@
           },
           {
             "in": "query",
+            "name": "distinct_ids",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only recordings of these distinct IDs, a list of strings. Send it JSON-encoded."
+          },
+          {
+            "in": "query",
             "name": "event_match_scope",
             "schema": {
               "type": "string",
@@ -134626,6 +134680,24 @@
           },
           {
             "in": "query",
+            "name": "experiment_exposure",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only recordings of people exposed to an experiment, as an object. Send it JSON-encoded."
+          },
+          {
+            "in": "query",
+            "name": "filter_session_ids_by_date",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "'1' to apply the date range to `session_ids` too. By default they bypass it."
+          },
+          {
+            "in": "query",
             "name": "filter_test_accounts",
             "schema": {
               "type": "boolean"
@@ -134633,22 +134705,47 @@
             "description": "Leave out recordings from the project's internal and test users."
           },
           {
-            "name": "limit",
-            "required": false,
             "in": "query",
-            "description": "Number of results to return per page.",
+            "name": "having_predicates",
             "schema": {
-              "type": "integer"
-            }
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Filters on aggregated session values, a list of property filter objects. Send it JSON-encoded."
           },
           {
-            "name": "offset",
-            "required": false,
             "in": "query",
-            "description": "The initial index from which to return the results.",
+            "name": "hide_viewed_recordings",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Leave out viewed recordings: 'current-user' for recordings the requesting user watched, or 'any-user' for recordings anyone watched."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Always 'RecordingsQuery'."
+          },
+          {
+            "in": "query",
+            "name": "limit",
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Number of recordings to return."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Number of recordings to skip."
           },
           {
             "in": "query",
@@ -134706,6 +134803,24 @@
               "minLength": 1
             },
             "description": "Only these session IDs, as a list of strings. Send it JSON-encoded."
+          },
+          {
+            "in": "query",
+            "name": "session_recording_id",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Keep this recording in the results even when the filters exclude it."
+          },
+          {
+            "in": "query",
+            "name": "user_modified_filters",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The filters the user changed from the defaults, for analytics. Send it JSON-encoded."
           }
         ],
         "tags": [
@@ -346712,60 +346827,6 @@
         "title": "MinimalHedgehogConfig",
         "type": "object"
       },
-      "MinimalPerson": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "readOnly": true,
-            "description": "Numeric person ID."
-          },
-          "name": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Display name derived from person properties (email, name, or username)."
-          },
-          "distinct_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "readOnly": true
-          },
-          "properties": {
-            "description": "Key-value map of person properties set via $set and $set_once operations."
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true,
-            "description": "When this person was first seen (ISO 8601)."
-          },
-          "uuid": {
-            "type": "string",
-            "format": "uuid",
-            "readOnly": true,
-            "description": "Unique identifier (UUID) for this person."
-          },
-          "last_seen_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "readOnly": true,
-            "description": "Timestamp of the last event from this person, or null."
-          }
-        },
-        "required": [
-          "created_at",
-          "distinct_ids",
-          "id",
-          "last_seen_at",
-          "name",
-          "uuid"
-        ]
-      },
       "MintlifyFeedbackSignalExtra": {
         "additionalProperties": false,
         "properties": {
@@ -380073,23 +380134,11 @@
             "readOnly": true
           },
           "recordings_counts": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "additionalProperties": {
-                "oneOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlaylistRecordingsCounts"
               }
-            },
+            ],
             "readOnly": true
           },
           "type": {
@@ -389616,6 +389665,91 @@
           "question",
           "run",
           "task_id"
+        ]
+      },
+      "PlaylistCollectionCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Recordings pinned to the collection."
+          },
+          "watched_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Of those, how many the user watched."
+          }
+        },
+        "required": [
+          "count",
+          "watched_count"
+        ]
+      },
+      "PlaylistRecordingsCounts": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "$ref": "#/components/schemas/PlaylistCollectionCount"
+          },
+          "saved_filters": {
+            "$ref": "#/components/schemas/PlaylistSavedFiltersCount"
+          }
+        },
+        "required": [
+          "collection",
+          "saved_filters"
+        ]
+      },
+      "PlaylistSavedFiltersCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Recordings matching the saved filters at the last count."
+          },
+          "watched_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Of those, how many the user watched."
+          },
+          "has_more": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether more recordings match than were counted."
+          },
+          "increased": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the count grew since the user last looked."
+          },
+          "last_refreshed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the count was last refreshed."
+          }
+        },
+        "required": [
+          "count",
+          "has_more",
+          "increased",
+          "last_refreshed_at",
+          "watched_count"
         ]
       },
       "PluginLogEntry": {
@@ -414632,7 +414766,7 @@
           },
           "results": {
             "items": {
-              "$ref": "#/components/schemas/SessionRecordingType"
+              "$ref": "#/components/schemas/RecordingsQueryRecording"
             },
             "title": "Results",
             "type": "array"
@@ -423708,6 +423842,66 @@
         "title": "RecordingOrderDirection",
         "type": "string"
       },
+      "RecordingPersonSchema": {
+        "type": "object",
+        "description": "The person shape a recording carries; a recording whose person is missing gets nulls for the stored fields.",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Numeric person ID, or null when the person is missing."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "Person UUID."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name derived from person properties, or null when the person is missing."
+          },
+          "distinct_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 10 of the person's distinct IDs."
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Person properties."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the person was first seen."
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of the person's last event."
+          }
+        },
+        "required": [
+          "created_at",
+          "distinct_ids",
+          "id",
+          "name",
+          "properties",
+          "uuid"
+        ]
+      },
       "RecordingPropertyFilter": {
         "additionalProperties": false,
         "properties": {
@@ -423784,6 +423978,15 @@
         ],
         "title": "RecordingPropertyFilter",
         "type": "object"
+      },
+      "RecordingSnapshotSourceEnum": {
+        "enum": [
+          "web",
+          "mobile",
+          "unknown"
+        ],
+        "type": "string",
+        "description": "* `web` - web\n* `mobile` - mobile\n* `unknown` - unknown"
       },
       "RecordingTarget": {
         "type": "object",
@@ -424384,6 +424587,409 @@
         "title": "RecordingsQueryExperimentExposureFilter",
         "type": "object"
       },
+      "RecordingsQueryExternalReference": {
+        "additionalProperties": false,
+        "properties": {
+          "external_url": {
+            "title": "External Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "integration": {
+            "$ref": "#/components/schemas/Integration"
+          },
+          "issue_id": {
+            "title": "Issue Id",
+            "type": "string"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Metadata"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_url",
+          "id",
+          "integration",
+          "issue_id",
+          "title"
+        ],
+        "title": "RecordingsQueryExternalReference",
+        "type": "object"
+      },
+      "RecordingsQueryRecording": {
+        "additionalProperties": false,
+        "properties": {
+          "active_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active Seconds"
+          },
+          "activity_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "calculated on the backend so that we can sort by it, definition may change over time",
+            "title": "Activity Score"
+          },
+          "click_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Click Count"
+          },
+          "console_error_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Console Error Count"
+          },
+          "console_log_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Console Log Count"
+          },
+          "console_warn_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Console Warn Count"
+          },
+          "distinct_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Distinct Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Email"
+          },
+          "end_time": {
+            "description": "When the recording ends in ISO format.",
+            "title": "End Time",
+            "type": "string"
+          },
+          "event_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Number of captured rrweb events in the recording. Only present once metadata is loaded.",
+            "title": "Event Count"
+          },
+          "expiry_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the recording expires, in ISO format.",
+            "title": "Expiry Time"
+          },
+          "external_references": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RecordingsQueryExternalReference"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "External references to third party issues.",
+            "title": "External References"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inactive_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Inactive Seconds"
+          },
+          "keypress_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Keypress Count"
+          },
+          "matches_filters": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "False when the recording was included in list results via a direct link despite not matching the filters.",
+            "title": "Matches Filters"
+          },
+          "matching_events": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MatchedRecording"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of matching events. *",
+            "title": "Matching Events"
+          },
+          "mouse_activity_count": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "count of all mouse activity in the recording, not just clicks",
+            "title": "Mouse Activity Count"
+          },
+          "ongoing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "whether we have received data for this recording in the last 5 minutes (assumes the recording was loaded from ClickHouse)\n*",
+            "title": "Ongoing"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "recording_duration": {
+            "description": "Length of recording in seconds.",
+            "title": "Recording Duration",
+            "type": "number"
+          },
+          "recording_ttl": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Number of whole days left until the recording expires.",
+            "title": "Recording Ttl"
+          },
+          "retention_period_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "retention period for this recording",
+            "title": "Retention Period Days"
+          },
+          "snapshot_library": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Snapshot Library"
+          },
+          "snapshot_source": {
+            "$ref": "#/components/schemas/SnapshotSource"
+          },
+          "start_time": {
+            "description": "When the recording starts in ISO format.",
+            "title": "Start Time",
+            "type": "string"
+          },
+          "start_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Start Url"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Summary"
+          },
+          "total_size": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Total stored size of the recording's snapshot data in bytes. Only present once metadata is loaded.",
+            "title": "Total Size"
+          },
+          "viewed": {
+            "description": "Whether this recording has been viewed by you already.",
+            "title": "Viewed",
+            "type": "boolean"
+          },
+          "viewers": {
+            "description": "user ids of other users who have viewed this recording",
+            "items": {
+              "type": "string"
+            },
+            "title": "Viewers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "end_time",
+          "id",
+          "recording_duration",
+          "snapshot_source",
+          "start_time",
+          "viewed",
+          "viewers"
+        ],
+        "title": "RecordingsQueryRecording",
+        "type": "object"
+      },
       "RecordingsQueryResponse": {
         "additionalProperties": false,
         "properties": {
@@ -424480,7 +425086,7 @@
           },
           "results": {
             "items": {
-              "$ref": "#/components/schemas/SessionRecordingType"
+              "$ref": "#/components/schemas/RecordingsQueryRecording"
             },
             "title": "Results",
             "type": "array"
@@ -454043,14 +454649,20 @@
             "readOnly": true
           },
           "viewers": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "type": "string"
             },
             "readOnly": true
           },
           "recording_duration": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "readOnly": true
           },
           "active_seconds": {
@@ -454133,7 +454745,12 @@
             "readOnly": true
           },
           "person": {
-            "$ref": "#/components/schemas/MinimalPerson"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordingPersonSchema"
+              }
+            ],
+            "readOnly": true
           },
           "retention_period_days": {
             "type": [
@@ -454158,11 +454775,16 @@
             "readOnly": true
           },
           "snapshot_source": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "readOnly": true
+            "readOnly": true,
+            "description": "Which SDK captured the recording: 'web', 'mobile' or 'unknown'.\n\n* `web` - web\n* `mobile` - mobile\n* `unknown` - unknown",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecordingSnapshotSourceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
           },
           "snapshot_library": {
             "type": [
@@ -454172,7 +454794,10 @@
             "readOnly": true
           },
           "ongoing": {
-            "type": "boolean",
+            "type": [
+              "boolean",
+              "null"
+            ],
             "readOnly": true
           },
           "activity_score": {
@@ -454186,10 +454811,8 @@
           "external_references": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": true
+              "$ref": "#/components/schemas/SessionRecordingExternalRef"
             },
-            "description": "Load external references (linked issues) for this recording",
             "readOnly": true
           },
           "matches_filters": {
@@ -454232,6 +454855,7 @@
           "matches_filters",
           "mouse_activity_count",
           "ongoing",
+          "person",
           "recording_duration",
           "recording_ttl",
           "retention_period_days",
@@ -454368,42 +454992,50 @@
           "results"
         ]
       },
-      "SessionRecordingExternalReference": {
-        "additionalProperties": false,
+      "SessionRecordingExternalRef": {
+        "type": "object",
+        "description": "An issue in an external tracker that links to a session recording.",
         "properties": {
-          "external_url": {
-            "title": "External Url",
-            "type": "string"
-          },
           "id": {
-            "title": "Id",
-            "type": "string"
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "description": "The link's id."
           },
           "integration": {
-            "$ref": "#/components/schemas/Integration"
-          },
-          "issue_id": {
-            "title": "Issue Id",
-            "type": "string"
-          },
-          "metadata": {
-            "anyOf": [
+            "oneOf": [
               {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
+                "$ref": "#/components/schemas/SessionRecordingExternalReferenceIntegration"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
-            "title": "Metadata"
+            "readOnly": true,
+            "description": "The issue tracker integration, or null when it was removed."
+          },
+          "external_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The issue's URL in the tracker."
           },
           "title": {
-            "title": "Title",
-            "type": "string"
+            "type": "string",
+            "readOnly": true,
+            "description": "The issue's title."
+          },
+          "issue_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The issue's id in the tracker, for example POST-123."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "description": "Provider details: the repository for GitHub, the project for Jira."
           }
         },
         "required": [
@@ -454411,10 +455043,35 @@
           "id",
           "integration",
           "issue_id",
+          "metadata",
           "title"
-        ],
-        "title": "SessionRecordingExternalReference",
-        "type": "object"
+        ]
+      },
+      "SessionRecordingExternalReferenceIntegration": {
+        "type": "object",
+        "description": "Read-only serializer for Integration info embedded in external references",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "The integration's id."
+          },
+          "kind": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The provider of the integration, for example 'github'."
+          },
+          "display_name": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The integration's name as shown in PostHog."
+          }
+        },
+        "required": [
+          "display_name",
+          "id",
+          "kind"
+        ]
       },
       "SessionRecordingListResponse": {
         "type": "object",
@@ -454513,23 +455170,11 @@
             "readOnly": true
           },
           "recordings_counts": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "additionalProperties": {
-                "oneOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlaylistRecordingsCounts"
               }
-            },
+            ],
             "readOnly": true
           },
           "type": {
@@ -454601,361 +455246,6 @@
         ],
         "type": "string",
         "description": "* `30d` - 30 Days\n* `90d` - 90 Days\n* `6m` - 6 Months\n* `1y` - 1 Year\n* `5y` - 5 Years"
-      },
-      "SessionRecordingType": {
-        "additionalProperties": false,
-        "properties": {
-          "active_seconds": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Active Seconds"
-          },
-          "activity_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "calculated on the backend so that we can sort by it, definition may change over time",
-            "title": "Activity Score"
-          },
-          "click_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Click Count"
-          },
-          "console_error_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Console Error Count"
-          },
-          "console_log_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Console Log Count"
-          },
-          "console_warn_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Console Warn Count"
-          },
-          "distinct_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Distinct Id"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Email"
-          },
-          "end_time": {
-            "description": "When the recording ends in ISO format.",
-            "title": "End Time",
-            "type": "string"
-          },
-          "event_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Number of captured rrweb events in the recording. Only present once metadata is loaded.",
-            "title": "Event Count"
-          },
-          "expiry_time": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "When the recording expires, in ISO format.",
-            "title": "Expiry Time"
-          },
-          "external_references": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/SessionRecordingExternalReference"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "External references to third party issues.",
-            "title": "External References"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "inactive_seconds": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Inactive Seconds"
-          },
-          "keypress_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Keypress Count"
-          },
-          "matches_filters": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "False when the recording was included in list results via a direct link despite not matching the filters.",
-            "title": "Matches Filters"
-          },
-          "matching_events": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/MatchedRecording"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "List of matching events. *",
-            "title": "Matching Events"
-          },
-          "mouse_activity_count": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "count of all mouse activity in the recording, not just clicks",
-            "title": "Mouse Activity Count"
-          },
-          "ongoing": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "whether we have received data for this recording in the last 5 minutes (assumes the recording was loaded from ClickHouse)\n*",
-            "title": "Ongoing"
-          },
-          "person": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PersonType"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          },
-          "recording_duration": {
-            "description": "Length of recording in seconds.",
-            "title": "Recording Duration",
-            "type": "number"
-          },
-          "recording_ttl": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Number of whole days left until the recording expires.",
-            "title": "Recording Ttl"
-          },
-          "retention_period_days": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "retention period for this recording",
-            "title": "Retention Period Days"
-          },
-          "snapshot_library": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Snapshot Library"
-          },
-          "snapshot_source": {
-            "$ref": "#/components/schemas/SnapshotSource"
-          },
-          "start_time": {
-            "description": "When the recording starts in ISO format.",
-            "title": "Start Time",
-            "type": "string"
-          },
-          "start_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Start Url"
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Summary"
-          },
-          "total_size": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Total stored size of the recording's snapshot data in bytes. Only present once metadata is loaded.",
-            "title": "Total Size"
-          },
-          "viewed": {
-            "description": "Whether this recording has been viewed by you already.",
-            "title": "Viewed",
-            "type": "boolean"
-          },
-          "viewers": {
-            "description": "user ids of other users who have viewed this recording",
-            "items": {
-              "type": "string"
-            },
-            "title": "Viewers",
-            "type": "array"
-          }
-        },
-        "required": [
-          "end_time",
-          "id",
-          "recording_duration",
-          "snapshot_source",
-          "start_time",
-          "viewed",
-          "viewers"
-        ],
-        "title": "SessionRecordingType",
-        "type": "object"
       },
       "SessionRecordingUpdate": {
         "type": "object",
@@ -463480,6 +463770,50 @@
             "minimum": 1,
             "description": "Daily cap on new reports surfacing to the inbox, counted per calendar day in the project's timezone. Once reached, signal ingestion, scout runs, and report research pause until local midnight. Null means unlimited."
           },
+          "scout_spend_limit_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "minimum": 0.01,
+            "exclusiveMaximum": 100000000,
+            "description": "The most all of this project's scouts may spend together in `scout_spend_limit_window`, in USD. Null means no overall limit. Each scout's own spend limit still applies, and a scout stops at whichever limit it reaches first. The limit is soft: it is checked before each run starts and never during a run, so the scouts can go over it by the cost of the runs already in progress. Set it together with `scout_spend_limit_window`, or set both to null."
+          },
+          "scout_spend_limit_window": {
+            "description": "The rolling window `scout_spend_limit_usd` covers: `day` (the last 24 hours), `week` (the last 7 days), or `month` (the last 30 days). Set it together with `scout_spend_limit_usd`, or set both to null.\n\n* `day` - Day\n* `week` - Week\n* `month` - Month",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CalendarUnitEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "scout_spend_in_window_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "readOnly": true,
+            "description": "What all of this project's scouts spent in the current overall spend limit window, in USD. Null when no overall limit is set, or when spend limits are not available on this project."
+          },
+          "scout_spend_limit_reached": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether this project's scouts are at or over their overall spend limit. While they are, no scout run starts, whether scheduled, from Run now, or from a workflow. Scouts stay enabled and run again when earlier spend leaves the window, or when the limit is raised or removed."
+          },
+          "scout_spend_limit_resumes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "description": "The earliest time this project's scout spend in the window drops below the overall limit if the scouts spend nothing more, so runs can start again. An estimate, because a run in progress can still add cost. Null when the scouts are under the limit, there is none, or spend limits are not available on this project."
+          },
           "default_open_pull_request_ready": {
             "type": "boolean",
             "description": "Whether self-driving pull requests open ready for review instead of draft, so the full CI matrix starts when the pull request is created. False by default. A reviewer's own github_open_pull_request_ready overrides this for reports that suggest them as reviewer."
@@ -463560,6 +463894,9 @@
           "daily_report_limit_reached",
           "id",
           "reports_generated_today",
+          "scout_spend_in_window_usd",
+          "scout_spend_limit_reached",
+          "scout_spend_limit_resumes_at",
           "slack_automatic_direct_messages",
           "updated_at"
         ]
