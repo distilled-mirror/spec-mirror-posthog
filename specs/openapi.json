@@ -15940,6 +15940,7 @@
                 "SignalReport",
                 "SignalScoutConfig",
                 "SignalSourceConfig",
+                "SignalSourceSpendLimit",
                 "SignalTeamConfig",
                 "StreamlitApp",
                 "Metric",
@@ -15965,7 +15966,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Filter by a single activity scope, e.g. \"FeatureFlag\", \"Insight\", \"Dashboard\", \"Experiment\".\n\n* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings"
+            "description": "Filter by a single activity scope, e.g. \"FeatureFlag\", \"Insight\", \"Dashboard\", \"Experiment\".\n\n* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalSourceSpendLimit` - SignalSourceSpendLimit\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings"
           },
           {
             "in": "query",
@@ -16066,6 +16067,7 @@
                   "SignalReport",
                   "SignalScoutConfig",
                   "SignalSourceConfig",
+                  "SignalSourceSpendLimit",
                   "SignalTeamConfig",
                   "StreamlitApp",
                   "Metric",
@@ -16089,7 +16091,7 @@
                   "AutoresearchProjectSettings"
                 ],
                 "type": "string",
-                "description": "* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings"
+                "description": "* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalSourceSpendLimit` - SignalSourceSpendLimit\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings"
               }
             },
             "description": "Filter by multiple activity scopes, comma-separated. Values must be valid ActivityScope enum values. E.g. \"FeatureFlag,Insight\"."
@@ -73374,7 +73376,7 @@
     "/api/projects/{project_id}/event_definitions/": {
       "get": {
         "operationId": "event_definitions_list",
-        "description": "List the event definitions of a project. On projects with more than 50000 event definitions, `count` stops at 10000 and `count_is_capped` is true, unless the request sets `search`, `exclude_stale`, `verified`, `names`, `tags` or `event_type=event_posthog`. Projects with more than 100000 event definitions also default to ordering by name under the same condition.",
+        "description": "List the event definitions of a project. On projects with more than 50000 event definitions, `count` stops at 10000 and `count_is_capped` is true, unless the request sets `search`, `exclude_stale`, `last_seen=recent`, `verified`, `names`, `tags` or `event_type=event_posthog`. Projects with more than 100000 event definitions also default to ordering by name under the same condition.",
         "parameters": [
           {
             "in": "query",
@@ -73437,6 +73439,18 @@
           },
           {
             "in": "query",
+            "name": "last_seen",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "stale"
+              ]
+            },
+            "description": "`recent` keeps only events last ingested in the last 30 days, and `stale` only events last ingested before that. Both leave out events never seen. Default: no filter."
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
@@ -73468,14 +73482,6 @@
           },
           {
             "in": "query",
-            "name": "only_stale",
-            "schema": {
-              "type": "boolean"
-            },
-            "description": "When true, keep only events last ingested more than 30 days ago. Events never seen are left out. The inverse of `exclude_stale`."
-          },
-          {
-            "in": "query",
             "name": "ordering",
             "schema": {
               "type": "array",
@@ -73497,7 +73503,7 @@
                 ]
               }
             },
-            "description": "Sort keys, prefixed with `-` for descending. Default `-last_seen_at::date` then `name`. Projects with more than 100000 event definitions default to `name`, unless the request sets `search`, `exclude_stale`, `verified`, `names`, `tags` or `event_type=event_posthog`. `-query_usage` and `query_usage` sort by query usage in the last 30 days, most or least queried first, and replace every other key."
+            "description": "Sort keys, prefixed with `-` for descending. Default `-last_seen_at::date` then `name`. Projects with more than 100000 event definitions default to `name`, unless the request sets `search`, `exclude_stale`, `last_seen=recent`, `verified`, `names`, `tags` or `event_type=event_posthog`. `-query_usage` and `query_usage` sort by query usage in the last 30 days, most or least queried first, and replace every other key."
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
@@ -135397,6 +135403,65 @@
         ]
       }
     },
+    "/api/projects/{project_id}/session_recordings/for_you/": {
+      "get": {
+        "operationId": "session_recordings_for_you_retrieve",
+        "description": "Returns unwatched recordings the requesting user is most likely to want next, with the reason each was picked. The picks draw on the people and pages in the user's watch history.",
+        "summary": "List recordings picked for the requesting user",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter_test_accounts",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Leave out recordings of internal and test users, as the project's test account filters define them."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 5
+            },
+            "description": "Maximum number of recordings per panel (1-20, default 5)."
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "replay",
+          "session_recordings"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "session_recording:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRecordingForYouResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "replay",
+          "session_replay"
+        ]
+      }
+    },
     "/api/projects/{project_id}/sessions/property_definitions/": {
       "get": {
         "operationId": "sessions_property_definitions_retrieve",
@@ -143918,7 +143983,7 @@
     "/api/projects/{project_id}/signals/scout/project_profile/current/": {
       "get": {
         "operationId": "signals_scout_project_profile_get",
-        "description": "Return the team's deterministic project profile. The response opens with a compact `summary` envelope carrying the emit gate and the inbox report counts, then the full `payload`. The inventory runs to tens of kilobytes, so a client that truncates a long tool result still keeps the gate. Pass `summary_only=true` to omit `payload` entirely. For the internal scout token the response reflects the newest non-expired cached row or a freshly-built one (lazy compute on cache miss); `force_refresh=true` skips the cache and rebuilds from authoritative sources. Public read callers (session auth or a `signal_scout:read` PAK) get the newest stored profile whatever its age, with `stale=true` when it is past `expires_at`. They never build inline: when the team has no profile, the call starts a background build and returns 404, so retry in a minute. Read this at the start of a run to orient on the team's product mix, integrations, warehouse sources, signal coverage, and existing inbox surface.",
+        "description": "Return the team's deterministic project profile. The response opens with a compact `summary` envelope carrying the emit gate and the inbox report counts, then the full `payload`. The inventory runs to tens of kilobytes, so a client that truncates a long tool result still keeps the gate. Pass `summary_only=true` to omit `payload` entirely, or `sections` to get only the named inventory sections. For the internal scout token the response reflects the newest non-expired cached row or a freshly-built one (lazy compute on cache miss); `force_refresh=true` skips the cache and rebuilds from authoritative sources. Public read callers (session auth or a `signal_scout:read` PAK) get the newest stored profile whatever its age, with `stale=true` when it is past `expires_at`. They never build inline: when the team has no profile, the call starts a background build and returns 404, so retry in a minute. Read this at the start of a run to orient on the team's product mix, integrations, warehouse sources, signal coverage, and existing inbox surface.",
         "summary": "Get the current project profile",
         "parameters": [
           {
@@ -143944,6 +144009,43 @@
               "format": "uuid"
             },
             "description": "The run whose scout's write posture `emit_eligibility` should answer for. A scout sandbox never needs this: its token is bound to the task that dispatched the run, and that binding is what the endpoint reads, so it wins over any value passed here. Pass it to inspect one scout's effective eligibility from outside a run — a run id from another project is ignored."
+          },
+          {
+            "in": "query",
+            "name": "sections",
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "project_context",
+                  "products_in_use",
+                  "product_intents",
+                  "integrations",
+                  "external_data_sources",
+                  "signal_source_configs",
+                  "emit_eligibility",
+                  "scout_fleet",
+                  "existing_inbox_reports",
+                  "recent_activity",
+                  "recent_reviewer_corrections",
+                  "recent_dashboards",
+                  "recent_surveys",
+                  "recent_feature_flags",
+                  "recent_experiments",
+                  "recent_alerts",
+                  "recent_hog_functions",
+                  "recent_hog_flows",
+                  "recent_notebooks",
+                  "recent_cohorts",
+                  "recent_actions",
+                  "top_events",
+                  "repositories"
+                ],
+                "type": "string",
+                "description": "* `project_context` - What the product is and its app URLs\n* `products_in_use` - Products the team finished onboarding for\n* `product_intents` - Products the team started setting up\n* `integrations` - Connected integrations such as GitHub and Slack\n* `external_data_sources` - Data warehouse sources and their sync state\n* `signal_source_configs` - Inbox signal sources, enabled and disabled\n* `emit_eligibility` - Whether scout findings can reach the inbox\n* `scout_fleet` - The other scouts on this team and when they last emitted\n* `existing_inbox_reports` - Inbox report counts by status\n* `recent_activity` - Recent changes by people, grouped by area\n* `recent_reviewer_corrections` - Recent reviewer changes to inbox reports\n* `recent_dashboards` - Recently changed dashboards\n* `recent_surveys` - Survey counts and recent surveys\n* `recent_feature_flags` - Feature flag counts and recent flags\n* `recent_experiments` - Experiment counts and recent experiments\n* `recent_alerts` - Alert counts and recent alerts\n* `recent_hog_functions` - Destination and transformation counts and recent ones\n* `recent_hog_flows` - Workflow counts and recent workflows\n* `recent_notebooks` - Notebook counts and recent notebooks\n* `recent_cohorts` - Cohort counts and recent cohorts\n* `recent_actions` - Action counts and recent actions\n* `top_events` - The most captured events\n* `repositories` - GitHub repositories with size, activity, skills and reports"
+              }
+            },
+            "description": "Inventory sections to return in `payload.inventory`, by name, for example `repositories` or `scout_fleet`. Omit it to get every section. Use it to read one part of the profile in detail after `summary` showed it is worth reading. `summary` is always returned. Ignored when `summary_only=true`."
           },
           {
             "in": "query",
@@ -147195,6 +147297,283 @@
                   "items": {
                     "$ref": "#/components/schemas/SourceSpend"
                   }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/signals/source_spend_limits/": {
+      "get": {
+        "operationId": "signals_source_spend_limits_list",
+        "description": "List the sources of this project that have a spend limit, with what each spent in its window and whether it is at its limit. A source that is not listed has no limit.",
+        "summary": "List source spend limits",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SignalSourceSpendLimit"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/signals/source_spend_limits/{source_product}/": {
+      "get": {
+        "operationId": "signals_source_spend_limits_retrieve",
+        "description": "Get the spend limit of one source product. A source with no limit has null limit fields.",
+        "summary": "Get a source spend limit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "path",
+            "name": "source_product",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The source product, such as `error_tracking` or `zendesk`. `signals_scout` is not accepted.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalSourceSpendLimit"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      },
+      "put": {
+        "operationId": "signals_source_spend_limits_update",
+        "description": "Set the spend limit of one source product, or clear it by setting both fields to null. A source at its limit has its new signals dropped until earlier spend leaves the window. Setting a limit needs source spend limits to be available on the project. Clearing one always works.",
+        "summary": "Set or clear a source spend limit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "path",
+            "name": "source_product",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The source product, such as `error_tracking` or `zendesk`. `signals_scout` is not accepted.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalSourceSpendLimitUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:write"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalSourceSpendLimit"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      },
+      "delete": {
+        "operationId": "signals_source_spend_limits_destroy",
+        "description": "Remove the spend limit of one source product. Succeeds when the source has no limit.",
+        "summary": "Clear a source spend limit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "path",
+            "name": "source_product",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The source product, such as `error_tracking` or `zendesk`. `signals_scout` is not accepted.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:write"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "inbox:write"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceSpendLimitError"
                 }
               }
             },
@@ -159136,7 +159515,7 @@
     "/api/projects/{project_id}/tasks/models/": {
       "get": {
         "operationId": "tasks_models_retrieve",
-        "description": "Return the models a task run may use, with the reasoning efforts each one supports. Derived from the live LLM gateway catalogue, so a newly released model appears without a client change. An empty list means the gateway is unreachable — clients should fall back to their own default rather than treating it as 'no models exist'. Each model is marked with whether the project's plan allows it.",
+        "description": "Return the models a task run of one product may use, grouped by model family with the newest release first, with the reasoning efforts each one supports. Derived from the live LLM gateway catalogue, so a newly released model appears without a client change. An empty list means the gateway is unreachable — clients should fall back to their own default rather than treating it as 'no models exist'. Each model is marked with whether the project's plan allows it.",
         "summary": "List available models",
         "parameters": [
           {
@@ -159146,7 +159525,38 @@
               "type": "boolean",
               "default": false
             },
-            "description": "Also list the models a run may still use that no picker offers, such as older versions of a model family. Each row's `offered` field tells the two apart. Defaults to false."
+            "description": "Also list the models a run may still use that no picker offers, such as older versions of a model family and the models an agent calls on its own. Each row's `offered` field tells the two apart. Defaults to false."
+          },
+          {
+            "in": "query",
+            "name": "product",
+            "schema": {
+              "enum": [
+                "account_audit",
+                "autoresearch",
+                "background_agents",
+                "conversations",
+                "onboarding",
+                "posthog_ai",
+                "posthog_code",
+                "review_hog",
+                "signals",
+                "signals_chat",
+                "signals_custom_agent",
+                "signals_implementation",
+                "signals_inbox",
+                "signals_repo_selection",
+                "signals_research",
+                "signals_scout",
+                "signals_scout_suggestions",
+                "slack_app",
+                "workflows"
+              ],
+              "type": "string",
+              "default": "posthog_code",
+              "minLength": 1
+            },
+            "description": "Gateway product the runs authenticate as, which decides the models listed. Pass the product of the surface that shows the picker, so it offers only models its runs can call. Defaults to 'posthog_code'.\n\n* `account_audit` - account_audit\n* `autoresearch` - autoresearch\n* `background_agents` - background_agents\n* `conversations` - conversations\n* `onboarding` - onboarding\n* `posthog_ai` - posthog_ai\n* `posthog_code` - posthog_code\n* `review_hog` - review_hog\n* `signals` - signals\n* `signals_chat` - signals_chat\n* `signals_custom_agent` - signals_custom_agent\n* `signals_implementation` - signals_implementation\n* `signals_inbox` - signals_inbox\n* `signals_repo_selection` - signals_repo_selection\n* `signals_research` - signals_research\n* `signals_scout` - signals_scout\n* `signals_scout_suggestions` - signals_scout_suggestions\n* `slack_app` - slack_app\n* `workflows` - workflows"
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
@@ -290799,6 +291209,24 @@
           "kind"
         ]
       },
+      "ForYouPanelEnum": {
+        "enum": [
+          "watching"
+        ],
+        "type": "string",
+        "description": "* `watching` - Because of what you watch"
+      },
+      "ForYouReasonEnum": {
+        "enum": [
+          "watched_person",
+          "watched_page",
+          "teammates_watched",
+          "frustrated",
+          "unwatched"
+        ],
+        "type": "string",
+        "description": "* `watched_person` - From a person you watched before\n* `watched_page` - Visits a page you often watch\n* `teammates_watched` - Watched by teammates\n* `frustrated` - Showed frustration\n* `unwatched` - Nobody has watched it yet"
+      },
       "ForecastDetectorConfig": {
         "additionalProperties": false,
         "properties": {
@@ -298733,7 +299161,7 @@
           "enforcement_enabled": {
             "type": "boolean",
             "readOnly": true,
-            "description": "Whether this installation enforces the URL allow-list for heatmap capture."
+            "description": "Whether heatmap capture for this project is limited to the URL allow-list."
           },
           "can_capture_all_urls": {
             "type": "boolean",
@@ -306285,6 +306713,29 @@
             "default": null,
             "description": "Executed ClickHouse query",
             "title": "Clickhouse"
+          },
+          "column_descriptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Descriptions of returned columns, aligned with columns. Set for columns read straight from a data warehouse table or view column that has a description; null for the other columns. Not set when no column has one.",
+            "title": "Column Descriptions"
           },
           "column_formats": {
             "anyOf": [
@@ -347397,7 +347848,7 @@
             "items": {
               "$ref": "#/components/schemas/ModelChoice"
             },
-            "description": "Every model a run may use, newest catalogue from the LLM gateway. Empty when the gateway is unreachable."
+            "description": "Every model a run of the product may use. The versions of one model family stay together, newest first, and the family with the newest release leads. Empty when the gateway is unreachable."
           },
           "cost_baseline": {
             "type": "string",
@@ -347480,6 +347931,31 @@
           "efforts_known": {
             "type": "boolean",
             "description": "Whether the gateway describes this model's reasoning efforts. When false, supported_efforts is empty because the efforts are unknown, and a run may still set one."
+          },
+          "owned_by": {
+            "type": "string",
+            "description": "Who serves the model, as the gateway names it, such as 'anthropic', 'openai' or 'posthog'."
+          },
+          "family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Model family the versions of one model line share, such as 'claude-opus'. Null for a model the gateway lists under no family."
+          },
+          "release_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Day the model was released, as an ISO 8601 date such as '2026-11-17'. Null when the gateway gives none."
+          },
+          "api_shapes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Request formats the gateway accepts for this model, such as 'anthropic-messages', 'openai-responses' or 'openai-chat-completions'."
           }
         },
         "required": [
@@ -380731,6 +381207,15 @@
             "format": "date-time",
             "readOnly": true
           },
+          "steering_updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When this source's guidance (`config.steering`) last changed, counting only changes to the trimmed text. Null when it has not changed since this field was added."
+          },
           "status": {
             "description": "Sync state of the warehouse import behind this source: `running`, `failed`, or `completed`. Null for a source that imports nothing from the warehouse, for an import that has never synced, and when the sync state could not be read.",
             "readOnly": true,
@@ -391644,6 +392129,65 @@
         "type": "string",
         "description": "* `conversations` - conversations\n* `error_tracking` - error_tracking\n* `session_replay` - session_replay"
       },
+      "ProfileSectionEnum": {
+        "enum": [
+          "project_context",
+          "products_in_use",
+          "product_intents",
+          "integrations",
+          "external_data_sources",
+          "signal_source_configs",
+          "emit_eligibility",
+          "scout_fleet",
+          "existing_inbox_reports",
+          "recent_activity",
+          "recent_reviewer_corrections",
+          "recent_dashboards",
+          "recent_surveys",
+          "recent_feature_flags",
+          "recent_experiments",
+          "recent_alerts",
+          "recent_hog_functions",
+          "recent_hog_flows",
+          "recent_notebooks",
+          "recent_cohorts",
+          "recent_actions",
+          "top_events",
+          "repositories"
+        ],
+        "type": "string",
+        "description": "* `project_context` - What the product is and its app URLs\n* `products_in_use` - Products the team finished onboarding for\n* `product_intents` - Products the team started setting up\n* `integrations` - Connected integrations such as GitHub and Slack\n* `external_data_sources` - Data warehouse sources and their sync state\n* `signal_source_configs` - Inbox signal sources, enabled and disabled\n* `emit_eligibility` - Whether scout findings can reach the inbox\n* `scout_fleet` - The other scouts on this team and when they last emitted\n* `existing_inbox_reports` - Inbox report counts by status\n* `recent_activity` - Recent changes by people, grouped by area\n* `recent_reviewer_corrections` - Recent reviewer changes to inbox reports\n* `recent_dashboards` - Recently changed dashboards\n* `recent_surveys` - Survey counts and recent surveys\n* `recent_feature_flags` - Feature flag counts and recent flags\n* `recent_experiments` - Experiment counts and recent experiments\n* `recent_alerts` - Alert counts and recent alerts\n* `recent_hog_functions` - Destination and transformation counts and recent ones\n* `recent_hog_flows` - Workflow counts and recent workflows\n* `recent_notebooks` - Notebook counts and recent notebooks\n* `recent_cohorts` - Cohort counts and recent cohorts\n* `recent_actions` - Action counts and recent actions\n* `top_events` - The most captured events\n* `repositories` - GitHub repositories with size, activity, skills and reports"
+      },
+      "ProfileSectionIndexEntry": {
+        "type": "object",
+        "description": "One row in `summary.sections`.",
+        "properties": {
+          "name": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProfileSectionEnum"
+              }
+            ],
+            "description": "The section name. Pass it in `sections` to read this section in detail.\n\n* `project_context` - What the product is and its app URLs\n* `products_in_use` - Products the team finished onboarding for\n* `product_intents` - Products the team started setting up\n* `integrations` - Connected integrations such as GitHub and Slack\n* `external_data_sources` - Data warehouse sources and their sync state\n* `signal_source_configs` - Inbox signal sources, enabled and disabled\n* `emit_eligibility` - Whether scout findings can reach the inbox\n* `scout_fleet` - The other scouts on this team and when they last emitted\n* `existing_inbox_reports` - Inbox report counts by status\n* `recent_activity` - Recent changes by people, grouped by area\n* `recent_reviewer_corrections` - Recent reviewer changes to inbox reports\n* `recent_dashboards` - Recently changed dashboards\n* `recent_surveys` - Survey counts and recent surveys\n* `recent_feature_flags` - Feature flag counts and recent flags\n* `recent_experiments` - Experiment counts and recent experiments\n* `recent_alerts` - Alert counts and recent alerts\n* `recent_hog_functions` - Destination and transformation counts and recent ones\n* `recent_hog_flows` - Workflow counts and recent workflows\n* `recent_notebooks` - Notebook counts and recent notebooks\n* `recent_cohorts` - Cohort counts and recent cohorts\n* `recent_actions` - Action counts and recent actions\n* `top_events` - The most captured events\n* `repositories` - GitHub repositories with size, activity, skills and reports"
+          },
+          "covers": {
+            "type": "string",
+            "description": "What the section holds, in a few words."
+          },
+          "entry_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many items the section holds, so you can tell an empty section from a full one. Null when the section is not a collection or could not be computed."
+          }
+        },
+        "required": [
+          "covers",
+          "entry_count",
+          "name"
+        ]
+      },
       "Project": {
         "type": "object",
         "description": "The project as the app context serves it, which is where the frontend reads it on page load.\n\nprojectLogic bootstraps `currentProject` from the app context and only calls the API when that\nis missing, so a field left out here is invisible to the app until something refetches.",
@@ -393107,7 +393651,7 @@
                 "$ref": "#/components/schemas/ProjectProfileSummary"
               }
             ],
-            "description": "Compact envelope repeating the emit gate and the inbox report counts from `payload.inventory`. Declared first so it survives a truncated response."
+            "description": "Compact envelope repeating the emit gate, the inbox report counts, and a few lines on the project's repositories from `payload.inventory`. Declared first so it survives a truncated response."
           },
           "profile_id": {
             "type": "string",
@@ -393135,7 +393679,7 @@
                 "$ref": "#/components/schemas/ProjectProfilePayload"
               }
             ],
-            "description": "Structured profile content. v1 has `inventory` only. Omitted when `summary_only=true`."
+            "description": "Structured profile content. v1 has `inventory` only, which holds only the requested sections when `sections` is passed. Omitted when `summary_only=true`."
           }
         },
         "required": [
@@ -393323,6 +393867,14 @@
               "$ref": "#/components/schemas/TopEventEntry"
             },
             "description": "Top ~50 events by count over a recent rolling window (each row carries `window_days`), with first/last seen timestamps within that window. These are WINDOWED counts, not lifetime totals: a capture gap can collapse a real, high-volume project's counts to near-zero here, so rule out an ingestion gap (compare against a trailing baseline via a direct `execute-sql`) before reading thinness as a genuinely low-volume project. `null` if the underlying ClickHouse query failed or timed out (distinct from `[]`, which means the team has no captures in the window). Use the gap between `first_seen_in_window` and `now` to spot new event types or recent bursts."
+          },
+          "repositories": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Repositories"
+              }
+            ],
+            "description": "The repositories the project's own GitHub connection exposes, as stored size, activity and file-marker figures. File contents are never read."
           }
         },
         "required": [
@@ -393345,6 +393897,7 @@
           "recent_notebooks",
           "recent_reviewer_corrections",
           "recent_surveys",
+          "repositories",
           "scout_fleet",
           "signal_source_configs",
           "top_events"
@@ -393369,7 +393922,7 @@
       },
       "ProjectProfileSummary": {
         "type": "object",
-        "description": "The compact envelope returned ahead of the verbose `payload`.\n\nBoth sections are repeated from `payload.inventory`. They lead the response because a\nclient that truncates a long tool result keeps the prefix, and these are the two things a\nscout has to know before it does anything: whether its output can reach the inbox at all,\nand what is already there. Read `summary` rather than digging for the same keys inside\n`payload.inventory`, because it is the same data and it is guaranteed to be in the part you\nreceived.",
+        "description": "The compact envelope returned ahead of the verbose `payload`.\n\nThe sections are repeated from `payload.inventory`. They lead the response because a\nclient that truncates a long tool result keeps the prefix, and these are what a scout has to\nknow before it does anything: whether its output can reach the inbox at all, what is already\nthere, and whether the project has repositories worth asking about. Read `summary` rather than\ndigging for the same keys inside `payload.inventory`, because it is the same data and it is\nguaranteed to be in the part you received.",
         "properties": {
           "emit_eligibility": {
             "oneOf": [
@@ -393392,11 +393945,31 @@
               }
             ],
             "description": "Counts of reports already in the inbox, grouped by status, which is what a new finding would be deduped against. Null for a stored profile built before this section existed."
+          },
+          "repositories": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RepositoriesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether GitHub is connected, how many repositories it exposes and how many hold agent skills, and the top few names. Read `payload.inventory.repositories` only when your job needs the per-repository counts."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileSectionIndexEntry"
+            },
+            "description": "An index of every inventory section: its name, what it covers, and how many items it holds. Use it to decide which sections to read, then pass their names in `sections`."
           }
         },
         "required": [
           "emit_eligibility",
-          "existing_inbox_reports"
+          "existing_inbox_reports",
+          "repositories",
+          "sections"
         ]
       },
       "ProjectSecretAPIKey": {
@@ -409453,6 +410026,29 @@
             "description": "Executed ClickHouse query",
             "title": "Clickhouse"
           },
+          "column_descriptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Descriptions of returned columns, aligned with columns. Set for columns read straight from a data warehouse table or view column that has a description; null for the other columns. Not set when no column has one.",
+            "title": "Column Descriptions"
+          },
           "column_formats": {
             "anyOf": [
               {
@@ -416912,6 +417508,29 @@
             "default": null,
             "description": "Executed ClickHouse query",
             "title": "Clickhouse"
+          },
+          "column_descriptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Descriptions of returned columns, aligned with columns. Set for columns read straight from a data warehouse table or view column that has a description; null for the other columns. Not set when no column has one.",
+            "title": "Column Descriptions"
           },
           "column_formats": {
             "anyOf": [
@@ -429943,6 +430562,132 @@
         "type": "string",
         "description": "* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `ask` - Ask"
       },
+      "Repositories": {
+        "type": "object",
+        "description": "`inventory.repositories` — the repositories the project's GitHub connection exposes.",
+        "properties": {
+          "github_connected": {
+            "type": "boolean",
+            "description": "True when the project has a team-level GitHub connection."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepositoriesStatusEnum"
+              }
+            ],
+            "description": "`ready` when repositories are profiled, `not_connected` when there is no connection, and `pending` when GitHub is connected and the first background read has not landed yet.\n\n* `ready` - Ready\n* `not_connected` - Not Connected\n* `pending` - Pending"
+          },
+          "exposed_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Repositories the connection exposes. Null while the repository list is not stored yet."
+          },
+          "profiled_count": {
+            "type": "integer",
+            "description": "Repositories whose figures are stored."
+          },
+          "with_skills_count": {
+            "type": "integer",
+            "description": "Profiled repositories with at least one agent skill, counted over all of them, not only `entries`."
+          },
+          "skill_repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 25 repositories that hold agent skills, most skills first. A repository can be here and not in `entries`."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when more repositories are profiled than `entries` holds."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryEntry"
+            },
+            "description": "Up to 15 repositories, most relevant first: unarchived, then not a copy of another repository, then open reports plus report pull requests, then scout pins plus `implementation_repositories`, then recent authors and merged pull requests."
+          }
+        },
+        "required": [
+          "entries",
+          "exposed_count",
+          "github_connected",
+          "profiled_count",
+          "skill_repositories",
+          "status",
+          "truncated",
+          "with_skills_count"
+        ]
+      },
+      "RepositoriesStatusEnum": {
+        "enum": [
+          "ready",
+          "not_connected",
+          "pending"
+        ],
+        "type": "string",
+        "description": "* `ready` - Ready\n* `not_connected` - Not Connected\n* `pending` - Pending"
+      },
+      "RepositoriesSummary": {
+        "type": "object",
+        "description": "`summary.repositories` — a few lines of `inventory.repositories`.",
+        "properties": {
+          "github_connected": {
+            "type": "boolean",
+            "description": "True when the project has a team-level GitHub connection."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepositoriesStatusEnum"
+              }
+            ],
+            "description": "`ready`, `not_connected`, or `pending` when the first background read has not landed yet.\n\n* `ready` - Ready\n* `not_connected` - Not Connected\n* `pending` - Pending"
+          },
+          "exposed_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Repositories the connection exposes. Null while the repository list is not stored yet."
+          },
+          "profiled_count": {
+            "type": "integer",
+            "description": "Repositories whose figures are stored."
+          },
+          "with_skills_count": {
+            "type": "integer",
+            "description": "Profiled repositories with at least one agent skill."
+          },
+          "top_repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The first 3 repositories of `inventory.repositories.entries`."
+          },
+          "top_skill_repositories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The 3 repositories that hold the most agent skills."
+          }
+        },
+        "required": [
+          "exposed_count",
+          "github_connected",
+          "profiled_count",
+          "status",
+          "top_repositories",
+          "top_skill_repositories",
+          "with_skills_count"
+        ]
+      },
       "RepositoryCacheState": {
         "type": "object",
         "properties": {
@@ -430033,6 +430778,176 @@
           "integration_name",
           "repo_visibility",
           "repos"
+        ]
+      },
+      "RepositoryEntry": {
+        "type": "object",
+        "description": "One row in `inventory.repositories.entries`.",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "The repository as `owner/repo`."
+          },
+          "default_branch": {
+            "type": "string",
+            "description": "The repository's default branch."
+          },
+          "head_sha": {
+            "type": "string",
+            "description": "The default branch head commit the file counts were read from."
+          },
+          "pushed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO-8601 time of the latest push to any branch."
+          },
+          "private": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True for a private repository."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "True for an archived repository."
+          },
+          "fork": {
+            "type": "boolean",
+            "description": "True when the repository is a fork."
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The main language GitHub reports for it."
+          },
+          "file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Files on the default branch."
+          },
+          "top_file_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The most common file extensions, most common first."
+          },
+          "tree_truncated": {
+            "type": "boolean",
+            "description": "True when GitHub cut the file listing off at its size limit, so every file count is a floor."
+          },
+          "commits_last_30_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Commits on the default branch in the last 30 days. Can be a day old."
+          },
+          "recent_author_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Distinct people who made the last 100 commits on the default branch, however old those are."
+          },
+          "merged_pull_request_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Merged pull requests of all time. Many commits with almost no merged pull requests, or one author, usually means a mirror, an export or a bot target."
+          },
+          "same_files_as": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set when this repository is a copy: its file tree equals the tree of the named repository, which has at least as many merged pull requests. Work in the named repository."
+          },
+          "skill_file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Agent skills on the default branch: `SKILL.md` files at any depth."
+          },
+          "instruction_file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Agent instruction files on the default branch: `AGENTS.md` and `CLAUDE.md`."
+          },
+          "workflow_file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub Actions workflow files in `.github/workflows/`."
+          },
+          "has_codeowners": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when a CODEOWNERS file is at the root, in `.github/` or in `docs/`."
+          },
+          "open_report_count": {
+            "type": "integer",
+            "description": "Open inbox reports that target this repository."
+          },
+          "report_pull_requests_30d": {
+            "type": "integer",
+            "description": "Pull requests linked to inbox reports in the last 30 days."
+          },
+          "in_implementation_repositories": {
+            "type": "boolean",
+            "description": "True when the project lists it in `implementation_repositories`."
+          },
+          "pinned_by_scouts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Scouts that pin this repository. The section describes the project, so a pinned scout still filters to its own pins."
+          },
+          "synced_at": {
+            "type": "string",
+            "description": "ISO-8601 time the repository's files were last read from GitHub."
+          }
+        },
+        "required": [
+          "archived",
+          "commits_last_30_days",
+          "default_branch",
+          "file_count",
+          "fork",
+          "has_codeowners",
+          "head_sha",
+          "in_implementation_repositories",
+          "instruction_file_count",
+          "language",
+          "merged_pull_request_count",
+          "open_report_count",
+          "pinned_by_scouts",
+          "private",
+          "pushed_at",
+          "recent_author_count",
+          "repo",
+          "report_pull_requests_30d",
+          "same_files_as",
+          "skill_file_count",
+          "synced_at",
+          "top_file_types",
+          "tree_truncated",
+          "workflow_file_count"
         ]
       },
       "RepositoryFile": {
@@ -430690,7 +431605,7 @@
           },
           "is_read_only": {
             "type": "boolean",
-            "description": "Whether the tool only reads data: the server marks it readOnlyHint and its name starts with a read verb and has no write or destructive verb."
+            "description": "Whether the gateway classifies the tool as read-only. It requires readOnlyHint, a leading read verb, and no destructive verb or hint. A write verb disqualifies the tool unless the catalog lists an exception for the exact server URL and tool name."
           },
           "policy_state": {
             "allOf": [
@@ -433756,6 +434671,29 @@
             "default": null,
             "description": "Executed ClickHouse query",
             "title": "Clickhouse"
+          },
+          "column_descriptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Descriptions of returned columns, aligned with columns. Set for columns read straight from a data warehouse table or view column that has a description; null for the other columns. Not set when no column has one.",
+            "title": "Column Descriptions"
           },
           "column_formats": {
             "anyOf": [
@@ -448655,6 +449593,32 @@
           "spend"
         ]
       },
+      "ScoutSpendByWindow": {
+        "type": "object",
+        "description": "Read-only spend in each rolling spend limit window. Private trial runs are left out, as they are from the limits.",
+        "properties": {
+          "day": {
+            "type": "number",
+            "format": "double",
+            "description": "Spend in the last 24 hours, in USD."
+          },
+          "week": {
+            "type": "number",
+            "format": "double",
+            "description": "Spend in the last 7 days, in USD."
+          },
+          "month": {
+            "type": "number",
+            "format": "double",
+            "description": "Spend in the last 30 days, in USD."
+          }
+        },
+        "required": [
+          "day",
+          "month",
+          "week"
+        ]
+      },
       "ScoutSuggestionItem": {
         "type": "object",
         "properties": {
@@ -455683,6 +456647,72 @@
           "kind"
         ]
       },
+      "SessionRecordingForYouPick": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "The id of the picked recording, as it appears in `results`."
+          },
+          "panel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForYouPanelEnum"
+              }
+            ],
+            "description": "The group the pick belongs to: `watching` is drawn from the user's watch history.\n\n* `watching` - Because of what you watch"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForYouReasonEnum"
+              }
+            ],
+            "description": "Why the recording was picked. `watched_person` and `watched_page` come from the user's own activity. `teammates_watched`, `frustrated` and `unwatched` are project-wide and only fill the panel when it is short.\n\n* `watched_person` - From a person you watched before\n* `watched_page` - Visits a page you often watch\n* `teammates_watched` - Watched by teammates\n* `frustrated` - Showed frustration\n* `unwatched` - Nobody has watched it yet"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the reason refers to, such as the page. Null when the reason has no subject."
+          }
+        },
+        "required": [
+          "detail",
+          "panel",
+          "reason",
+          "session_id"
+        ]
+      },
+      "SessionRecordingForYouResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionRecording"
+            },
+            "description": "The picked recordings. None of them has been watched by the requesting user."
+          },
+          "picks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionRecordingForYouPick"
+            },
+            "description": "One entry per recording in `results`, best first within each panel."
+          },
+          "incomplete": {
+            "type": "boolean",
+            "description": "Whether a source of picks failed or ran out of time, so that picks which would otherwise be listed may be missing. Asking again later can return more."
+          }
+        },
+        "required": [
+          "incomplete",
+          "picks",
+          "results"
+        ]
+      },
       "SessionRecordingListResponse": {
         "type": "object",
         "properties": {
@@ -462012,6 +463042,18 @@
             "readOnly": true,
             "description": "The earliest time this scout's spend in its window drops below its limit if it spends nothing more, so runs can start again. An estimate, because a run in progress can still add cost. Null when the scout is under its limit, has none, or spend limits are not available on this project."
           },
+          "spend_by_window_usd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ScoutSpendByWindow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "description": "What this scout spent in each spend limit window, in USD, whether or not it has a limit. Null when spend limits are not available on this project."
+          },
           "lifecycle_locked": {
             "type": "boolean",
             "readOnly": true,
@@ -462227,6 +463269,7 @@
           "skill_name",
           "source_id",
           "source_product",
+          "spend_by_window_usd",
           "spend_in_window_usd",
           "spend_limit_reached",
           "spend_limit_resumes_at",
@@ -463767,6 +464810,15 @@
             "format": "date-time",
             "readOnly": true
           },
+          "steering_updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When this source's guidance (`config.steering`) last changed, counting only changes to the trimmed text. Null when it has not changed since this field was added."
+          },
           "status": {
             "description": "Sync state of the warehouse import behind this source: `running`, `failed`, or `completed`. Null for a source that imports nothing from the warehouse, for an import that has never synced, and when the sync state could not be read.",
             "readOnly": true,
@@ -463818,6 +464870,7 @@
           "source_product",
           "source_type",
           "status",
+          "steering_updated_at",
           "updated_at"
         ]
       },
@@ -464220,6 +465273,114 @@
         "type": "string",
         "description": "* `session_replay` - Session replay\n* `llm_analytics` - LLM analytics\n* `github` - GitHub\n* `linear` - Linear\n* `jira` - Jira\n* `zendesk` - Zendesk\n* `conversations` - Conversations\n* `error_tracking` - Error tracking\n* `pganalyze` - pganalyze\n* `signals_scout` - Signals scout\n* `signals_check` - Report check\n* `user_authored` - Team member\n* `logs` - Logs\n* `health_checks` - Health checks\n* `endpoints` - Endpoints\n* `replay_vision` - Replay Vision\n* `analytics` - Product analytics\n* `slack` - Slack\n* `freshdesk` - Freshdesk\n* `freshservice` - Freshservice\n* `front` - Front\n* `gorgias` - Gorgias\n* `kustomer` - Kustomer\n* `dixa` - Dixa\n* `plain` - Plain\n* `gitlab` - GitLab\n* `gitea` - Gitea\n* `shortcut` - Shortcut\n* `sentry` - Sentry\n* `rollbar` - Rollbar\n* `bugsnag` - Bugsnag\n* `honeybadger` - Honeybadger\n* `raygun` - Raygun\n* `datadog` - Datadog\n* `snyk` - Snyk\n* `sonarqube` - SonarQube\n* `semgrep` - Semgrep\n* `rapid7_insightvm` - Rapid7 InsightVM\n* `featurebase` - Featurebase\n* `frill` - Frill\n* `aha` - Aha\n* `uservoice` - UserVoice\n* `productboard` - Productboard\n* `canny` - Canny\n* `asknicely` - AskNicely\n* `retently` - Retently\n* `appfigures` - Appfigures\n* `appfollow` - AppFollow\n* `judgeme_reviews` - Judge.me\n* `intercom` - Intercom\n* `hubspot` - HubSpot\n* `engineering_analytics` - Engineering analytics\n* `google_search_console` - Google Search Console\n* `bing_webmaster_tools` - Bing Webmaster Tools\n* `ahrefs` - Ahrefs\n* `semrush` - Semrush\n* `pagerduty` - PagerDuty\n* `opsgenie` - Opsgenie\n* `incident_io` - incident.io\n* `firehydrant` - FireHydrant\n* `squadcast` - Squadcast\n* `servicenow` - ServiceNow\n* `solarwinds_service_desk` - SolarWinds Service Desk\n* `grafana_irm` - Grafana IRM\n* `xmatters` - xMatters\n* `betterstack` - Better Stack\n* `newrelic` - New Relic\n* `trigger_dev` - Trigger.dev\n* `checkly` - Checkly\n* `roark` - Roark\n* `monte_carlo` - Monte Carlo\n* `bigeye` - Bigeye\n* `aws_security_hub` - AWS Security Hub\n* `aws_guardduty` - AWS GuardDuty\n* `aws_inspector` - AWS Inspector\n* `microsoft_defender_cloud_apps` - Microsoft Defender for Cloud Apps\n* `clickup` - ClickUp\n* `wrike` - Wrike\n* `trello` - Trello\n* `bugherd` - BugHerd\n* `dynamics365` - Dynamics 365\n* `zoho_crm` - Zoho CRM\n* `planhat` - Planhat\n* `trustpilot` - Trustpilot\n* `okendo` - Okendo\n* `sleekplan` - Sleekplan\n* `bettermode` - Bettermode\n* `discourse` - Discourse\n* `mintlify` - Mintlify\n* `langsmith` - LangSmith\n* `sprig` - Sprig\n* `gainsight_px` - Gainsight PX\n* `dynatrace` - Dynatrace\n* `statuspage` - Statuspage\n* `cronitor` - Cronitor\n* `instatus` - Instatus\n* `rootly` - Rootly\n* `zenduty` - Zenduty\n* `splunk_observability_cloud` - Splunk Observability Cloud\n* `uptimerobot` - UptimeRobot\n* `rootly_alerts` - Rootly alerts\n* `incident_io_alerts` - incident.io alerts\n* `firehydrant_alerts` - FireHydrant alerts\n* `grafana_irm_alert_groups` - Grafana IRM alert groups\n* `asana` - Asana\n* `monday` - monday.com\n* `plane` - Plane\n* `azure_devops` - Azure DevOps\n* `helpscout` - Help Scout\n* `decagon` - Decagon\n* `vitally` - Vitally\n* `intercom_tickets` - Intercom tickets\n* `pylon` - Pylon\n* `usersnap` - Usersnap\n* `typeform` - Typeform\n* `qualtrics` - Qualtrics\n* `surveymonkey` - SurveyMonkey\n* `formbricks` - Formbricks\n* `survicate` - Survicate\n* `surveysparrow` - SurveySparrow\n* `lacework` - Lacework\n* `orca_security` - Orca Security\n* `tenable_vulnerability_management` - Tenable Vulnerability Management\n* `google_play_console` - Google Play Console\n* `azure_application_insights` - Azure Application Insights\n* `appsignal` - AppSignal\n* `cursor` - Cursor\n* `github_dependabot` - GitHub Dependabot\n* `github_code_scanning` - GitHub code scanning\n* `github_secret_scanning` - GitHub secret scanning\n* `beamer` - Beamer\n* `beamer_nps` - Beamer NPS\n* `chameleon` - Chameleon\n* `etsy` - Etsy\n* `featurebase_surveys` - Featurebase surveys\n* `g2` - G2\n* `gumroad` - Gumroad\n* `trustpilot_product_reviews` - Trustpilot product reviews\n* `uservoice_nps` - UserVoice NPS\n* `vitally_nps` - Vitally NPS\n* `woocommerce` - WooCommerce\n* `yotpo` - Yotpo\n* `airbrake` - Airbrake\n* `amazon_cloudwatch` - Amazon CloudWatch\n* `logicmonitor` - LogicMonitor\n* `mux` - Mux\n* `sonarcloud` - SonarCloud\n* `checkmarx` - Checkmarx\n* `veracode` - Veracode\n* `veracode_sca` - Veracode SCA\n* `semgrep_sca` - Semgrep Supply Chain\n* `gitguardian` - GitGuardian\n* `infisical` - Infisical\n* `aws_macie` - AWS Macie\n* `sentinelone` - SentinelOne\n* `jfrog_xray` - JFrog Xray\n* `dynatrace_security` - Dynatrace Application Security\n* `app_store_connect` - App Store Connect\n* `sentry_feedback` - Sentry user feedback"
       },
+      "SignalSourceSpendLimit": {
+        "type": "object",
+        "properties": {
+          "source_product": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SignalSourceProductEnum"
+              }
+            ],
+            "readOnly": true,
+            "description": "The source product the limit covers, across all its signal types.\n\n* `session_replay` - Session replay\n* `llm_analytics` - LLM analytics\n* `github` - GitHub\n* `linear` - Linear\n* `jira` - Jira\n* `zendesk` - Zendesk\n* `conversations` - Conversations\n* `error_tracking` - Error tracking\n* `pganalyze` - pganalyze\n* `signals_scout` - Signals scout\n* `signals_check` - Report check\n* `user_authored` - Team member\n* `logs` - Logs\n* `health_checks` - Health checks\n* `endpoints` - Endpoints\n* `replay_vision` - Replay Vision\n* `analytics` - Product analytics\n* `slack` - Slack\n* `freshdesk` - Freshdesk\n* `freshservice` - Freshservice\n* `front` - Front\n* `gorgias` - Gorgias\n* `kustomer` - Kustomer\n* `dixa` - Dixa\n* `plain` - Plain\n* `gitlab` - GitLab\n* `gitea` - Gitea\n* `shortcut` - Shortcut\n* `sentry` - Sentry\n* `rollbar` - Rollbar\n* `bugsnag` - Bugsnag\n* `honeybadger` - Honeybadger\n* `raygun` - Raygun\n* `datadog` - Datadog\n* `snyk` - Snyk\n* `sonarqube` - SonarQube\n* `semgrep` - Semgrep\n* `rapid7_insightvm` - Rapid7 InsightVM\n* `featurebase` - Featurebase\n* `frill` - Frill\n* `aha` - Aha\n* `uservoice` - UserVoice\n* `productboard` - Productboard\n* `canny` - Canny\n* `asknicely` - AskNicely\n* `retently` - Retently\n* `appfigures` - Appfigures\n* `appfollow` - AppFollow\n* `judgeme_reviews` - Judge.me\n* `intercom` - Intercom\n* `hubspot` - HubSpot\n* `engineering_analytics` - Engineering analytics\n* `google_search_console` - Google Search Console\n* `bing_webmaster_tools` - Bing Webmaster Tools\n* `ahrefs` - Ahrefs\n* `semrush` - Semrush\n* `pagerduty` - PagerDuty\n* `opsgenie` - Opsgenie\n* `incident_io` - incident.io\n* `firehydrant` - FireHydrant\n* `squadcast` - Squadcast\n* `servicenow` - ServiceNow\n* `solarwinds_service_desk` - SolarWinds Service Desk\n* `grafana_irm` - Grafana IRM\n* `xmatters` - xMatters\n* `betterstack` - Better Stack\n* `newrelic` - New Relic\n* `trigger_dev` - Trigger.dev\n* `checkly` - Checkly\n* `roark` - Roark\n* `monte_carlo` - Monte Carlo\n* `bigeye` - Bigeye\n* `aws_security_hub` - AWS Security Hub\n* `aws_guardduty` - AWS GuardDuty\n* `aws_inspector` - AWS Inspector\n* `microsoft_defender_cloud_apps` - Microsoft Defender for Cloud Apps\n* `clickup` - ClickUp\n* `wrike` - Wrike\n* `trello` - Trello\n* `bugherd` - BugHerd\n* `dynamics365` - Dynamics 365\n* `zoho_crm` - Zoho CRM\n* `planhat` - Planhat\n* `trustpilot` - Trustpilot\n* `okendo` - Okendo\n* `sleekplan` - Sleekplan\n* `bettermode` - Bettermode\n* `discourse` - Discourse\n* `mintlify` - Mintlify\n* `langsmith` - LangSmith\n* `sprig` - Sprig\n* `gainsight_px` - Gainsight PX\n* `dynatrace` - Dynatrace\n* `statuspage` - Statuspage\n* `cronitor` - Cronitor\n* `instatus` - Instatus\n* `rootly` - Rootly\n* `zenduty` - Zenduty\n* `splunk_observability_cloud` - Splunk Observability Cloud\n* `uptimerobot` - UptimeRobot\n* `rootly_alerts` - Rootly alerts\n* `incident_io_alerts` - incident.io alerts\n* `firehydrant_alerts` - FireHydrant alerts\n* `grafana_irm_alert_groups` - Grafana IRM alert groups\n* `asana` - Asana\n* `monday` - monday.com\n* `plane` - Plane\n* `azure_devops` - Azure DevOps\n* `helpscout` - Help Scout\n* `decagon` - Decagon\n* `vitally` - Vitally\n* `intercom_tickets` - Intercom tickets\n* `pylon` - Pylon\n* `usersnap` - Usersnap\n* `typeform` - Typeform\n* `qualtrics` - Qualtrics\n* `surveymonkey` - SurveyMonkey\n* `formbricks` - Formbricks\n* `survicate` - Survicate\n* `surveysparrow` - SurveySparrow\n* `lacework` - Lacework\n* `orca_security` - Orca Security\n* `tenable_vulnerability_management` - Tenable Vulnerability Management\n* `google_play_console` - Google Play Console\n* `azure_application_insights` - Azure Application Insights\n* `appsignal` - AppSignal\n* `cursor` - Cursor\n* `github_dependabot` - GitHub Dependabot\n* `github_code_scanning` - GitHub code scanning\n* `github_secret_scanning` - GitHub secret scanning\n* `beamer` - Beamer\n* `beamer_nps` - Beamer NPS\n* `chameleon` - Chameleon\n* `etsy` - Etsy\n* `featurebase_surveys` - Featurebase surveys\n* `g2` - G2\n* `gumroad` - Gumroad\n* `trustpilot_product_reviews` - Trustpilot product reviews\n* `uservoice_nps` - UserVoice NPS\n* `vitally_nps` - Vitally NPS\n* `woocommerce` - WooCommerce\n* `yotpo` - Yotpo\n* `airbrake` - Airbrake\n* `amazon_cloudwatch` - Amazon CloudWatch\n* `logicmonitor` - LogicMonitor\n* `mux` - Mux\n* `sonarcloud` - SonarCloud\n* `checkmarx` - Checkmarx\n* `veracode` - Veracode\n* `veracode_sca` - Veracode SCA\n* `semgrep_sca` - Semgrep Supply Chain\n* `gitguardian` - GitGuardian\n* `infisical` - Infisical\n* `aws_macie` - AWS Macie\n* `sentinelone` - SentinelOne\n* `jfrog_xray` - JFrog Xray\n* `dynatrace_security` - Dynatrace Application Security\n* `app_store_connect` - App Store Connect\n* `sentry_feedback` - Sentry user feedback"
+          },
+          "spend_limit_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "minimum": 0.01,
+            "exclusiveMaximum": 100000000,
+            "readOnly": true,
+            "description": "The most this source may spend in `spend_limit_window`, in USD. Null means no limit. The limit is checked when a new signal arrives, and a source at its limit has its new signals dropped until earlier spend leaves the window. The limit is soft: research already started still runs, so the source can go over it by that cost. Set it together with `spend_limit_window`, or set both to null."
+          },
+          "spend_limit_window": {
+            "readOnly": true,
+            "description": "The rolling window `spend_limit_usd` covers: `day` (the last 24 hours), `week` (the last 7 days), or `month` (the last 30 days). Set it together with `spend_limit_usd`, or set both to null.\n\n* `day` - Day\n* `week` - Week\n* `month` - Month",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CalendarUnitEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "spend_in_window_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "readOnly": true,
+            "description": "What this source spent in the current window, in USD: processing its signals, and the research and repository selection of the reports they started. Null when no limit is set, or when source spend limits are not available on this project."
+          },
+          "spend_limit_reached": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether this source is at or over its spend limit. While it is, its new signals are dropped. The source stays enabled and takes signals again when earlier spend leaves the window, or when the limit is raised or removed."
+          },
+          "spend_limit_resumes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "description": "The earliest time this source's spend in the window drops below its limit if it spends nothing more, so it takes signals again. An estimate, because research already started can still add cost. Null when the source is under its limit, has none, or source spend limits are not available on this project."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When the limit last changed. Null when no limit is set."
+          }
+        },
+        "required": [
+          "source_product",
+          "spend_in_window_usd",
+          "spend_limit_reached",
+          "spend_limit_resumes_at",
+          "spend_limit_usd",
+          "spend_limit_window",
+          "updated_at"
+        ]
+      },
+      "SignalSourceSpendLimitUpdate": {
+        "type": "object",
+        "properties": {
+          "spend_limit_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "minimum": 0.01,
+            "exclusiveMaximum": 100000000,
+            "description": "The most this source may spend in `spend_limit_window`, in USD. Null means no limit. The limit is checked when a new signal arrives, and a source at its limit has its new signals dropped until earlier spend leaves the window. The limit is soft: research already started still runs, so the source can go over it by that cost. Set it together with `spend_limit_window`, or set both to null."
+          },
+          "spend_limit_window": {
+            "description": "The rolling window `spend_limit_usd` covers: `day` (the last 24 hours), `week` (the last 7 days), or `month` (the last 30 days). Set it together with `spend_limit_usd`, or set both to null.\n\n* `day` - Day\n* `week` - Week\n* `month` - Month",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CalendarUnitEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          }
+        },
+        "required": [
+          "spend_limit_usd",
+          "spend_limit_window"
+        ]
+      },
       "SignalSourceSyncStatusEnum": {
         "enum": [
           "running",
@@ -464433,6 +465594,18 @@
             "readOnly": true,
             "description": "The earliest time this project's scout spend in the window drops below the overall limit if the scouts spend nothing more, so runs can start again. An estimate, because a run in progress can still add cost. Null when the scouts are under the limit, there is none, or spend limits are not available on this project."
           },
+          "scout_spend_by_window_usd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ScoutSpendByWindow"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "description": "What all of this project's scouts spent together in each spend limit window, in USD, whether or not an overall limit is set. Null when spend limits are not available on this project."
+          },
           "default_open_pull_request_ready": {
             "type": "boolean",
             "description": "Whether self-driving pull requests open ready for review instead of draft, so the full CI matrix starts when the pull request is created. False by default. A reviewer's own github_open_pull_request_ready overrides this for reports that suggest them as reviewer."
@@ -464513,6 +465686,7 @@
           "daily_report_limit_reached",
           "id",
           "reports_generated_today",
+          "scout_spend_by_window_usd",
           "scout_spend_in_window_usd",
           "scout_spend_limit_reached",
           "scout_spend_limit_resumes_at",
@@ -469819,6 +470993,18 @@
           "source_product",
           "source_type",
           "spend"
+        ]
+      },
+      "SourceSpendLimitError": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Why the request failed."
+          }
+        },
+        "required": [
+          "detail"
         ]
       },
       "SourceStatusEnum": {
