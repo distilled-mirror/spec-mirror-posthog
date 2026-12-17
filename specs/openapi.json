@@ -15417,6 +15417,14 @@
             "required": true
           },
           {
+            "in": "query",
+            "name": "include_reference_count",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Count the insights, experiments, cohorts and destinations that use the action."
+          },
+          {
             "$ref": "#/components/parameters/ProjectIdPath"
           }
         ],
@@ -15435,12 +15443,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Action"
+                  "$ref": "#/components/schemas/ActionDetail"
                 }
               },
               "text/csv": {
                 "schema": {
-                  "$ref": "#/components/schemas/Action"
+                  "$ref": "#/components/schemas/ActionDetail"
                 }
               }
             },
@@ -15687,7 +15695,11 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "action:read"
+              "action:read",
+              "insight:read",
+              "experiment:read",
+              "cohort:read",
+              "hog_function:read"
             ]
           }
         ],
@@ -15712,6 +15724,9 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "description": "The user cannot view every insight, experiment, cohort and destination of the project, or the key lacks one of their read scopes."
           }
         },
         "x-product": [
@@ -53023,11 +53038,19 @@
             }
           }
         },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "dashboard:write"
+            ]
+          }
+        ],
         "responses": {
           "200": {
             "description": "No response body"
           }
         },
+        "x-request-dependent-scopes": true,
         "x-product": [
           "dashboards"
         ]
@@ -53075,6 +53098,14 @@
             }
           }
         },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "dashboard:write",
+              "insight:write"
+            ]
+          }
+        ],
         "responses": {
           "200": {
             "description": "No response body"
@@ -56143,6 +56174,56 @@
         "responses": {
           "204": {
             "description": "No response body"
+          }
+        },
+        "x-product": [
+          "data_quality"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/data_quality_checks/{id}/failure_alerts/": {
+      "get": {
+        "operationId": "data_quality_checks_failure_alerts_list",
+        "description": "The enabled data quality alerts you can read that would send this check's failures, with the destinations that hear a failure. Alerts whose creator can no longer see the check are left out.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A UUID string identifying this data quality check.",
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "data_quality_checks"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "query:read",
+              "alert:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DataQualityFailureAlert"
+                  }
+                }
+              }
+            },
+            "description": ""
           }
         },
         "x-product": [
@@ -63477,10 +63558,12 @@
                 "all",
                 "default_branch",
                 "merge_queue",
-                "pull_request"
+                "other",
+                "pull_request",
+                "schedule"
               ]
             },
-            "description": "Which group of runs to report on: 'all' (default) is every run; 'default_branch' is runs on master or main; 'pull_request' is runs on PR branches, excluding default-branch and merge-queue runs; 'merge_queue' is the gate runs the merge queue fired before a merge landed. Fork PRs carry no PR attribution (a GitHub limitation), so they appear only under 'all'. Any other value is a 400."
+            "description": "Execution context. Default branch covers pushes to main or master. Pull requests include forks and drafts. Merge queue includes gate branches and merge groups. Other includes missing triggers."
           },
           {
             "in": "query",
@@ -63992,6 +64075,122 @@
         ]
       }
     },
+    "/api/projects/{project_id}/engineering_analytics/pull_request_flow/": {
+      "get": {
+        "operationId": "engineering_analytics_pull_request_flow",
+        "description": "Compare complete UTC days excluding bots and current drafts. Evidence filters leave totals unchanged.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cohort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "closed",
+                "failures",
+                "gates",
+                "merged",
+                "opened",
+                "ready",
+                "reruns",
+                "slowest"
+              ]
+            },
+            "description": "Evidence selection. Defaults to merged."
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string"
+            },
+            "description": "First UTC date or -7d, -14d or -28d. Defaults to -7d."
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive UTC date. Defaults to today."
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Restrict evidence to one UTC day."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Skip this many matches. Returns up to 25."
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "repo",
+            "schema": {
+              "type": "string"
+            },
+            "description": "'owner/name' repository to scope to when the selected source syncs several repositories (from the `sources` list). Defaults to the source's first repository."
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter evidence by title, author or PR number."
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Connected GitHub data warehouse source to read from. Defaults to the oldest connected GitHub source that the `sources` list reports as synced, when the team has more than one."
+          }
+        ],
+        "tags": [
+          "engineering_analytics",
+          "engineering_analytics"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "engineering_analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullRequestFlow"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid scope."
+          }
+        },
+        "x-product": [
+          "engineering_analytics"
+        ]
+      }
+    },
     "/api/projects/{project_id}/engineering_analytics/pull_request_friction/": {
       "get": {
         "operationId": "engineering_analytics_pull_request_friction",
@@ -64388,6 +64587,79 @@
         ]
       }
     },
+    "/api/projects/{project_id}/engineering_analytics/repo_health/": {
+      "get": {
+        "operationId": "engineering_analytics_repo_health",
+        "description": "CI health, estimated cost and reverts for the selected and preceding windows.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window start: relative ('-30d', '-8w') or ISO8601. Defaults to -30d. Any other value returns 400."
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window end: relative or ISO8601. Defaults to now. Any other value returns 400."
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "repo",
+            "schema": {
+              "type": "string"
+            },
+            "description": "'owner/name' repository to scope to when the selected source syncs several repositories (from the `sources` list). Defaults to the source's first repository."
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Connected GitHub data warehouse source to read from. Defaults to the oldest connected GitHub source that the `sources` list reports as synced, when the team has more than one."
+          }
+        ],
+        "tags": [
+          "engineering_analytics",
+          "engineering_analytics"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "engineering_analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepoHealth"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid date range, repository, or source."
+          }
+        },
+        "x-product": [
+          "engineering_analytics"
+        ]
+      }
+    },
     "/api/projects/{project_id}/engineering_analytics/repo_overview/": {
       "get": {
         "operationId": "engineering_analytics_repo_overview",
@@ -64472,7 +64744,7 @@
     "/api/projects/{project_id}/engineering_analytics/repo_run_activity/": {
       "get": {
         "operationId": "engineering_analytics_repo_run_activity",
-        "description": "Default-branch health as compact chart points over a window (default -30d), newest first, for the repo-hub run-activity chart. All of a commit's workflow runs are collapsed into ONE point per commit (head SHA): its earliest workflow start, wall-clock duration until the last workflow settled (null while any is still running), and an overall conclusion that is 'failure' if any workflow decisively failed, else 'success' when at least one passed, else 'neutral'. `branch` overrides the detected default branch. `truncated` is true when more commits matched than the cap, so the chart covers only the most recent commits.",
+        "description": "Default-branch health as compact chart points over a window (default -30d), newest first, for the repo-hub run-activity chart. On main and master only pushes and runs without a recorded trigger count. Other branches include all triggers. Workflows form one point per commit (head SHA): its earliest workflow start, wall-clock duration until the last workflow settled (null while any is still running), and an overall conclusion that is 'failure' if any workflow decisively failed, else 'success' when at least one passed, else 'neutral'. `branch` overrides the detected default branch. `truncated` is true when more commits matched than the cap, so the chart covers only the most recent commits.",
         "parameters": [
           {
             "in": "query",
@@ -65149,10 +65421,83 @@
         ]
       }
     },
+    "/api/projects/{project_id}/engineering_analytics/workflow_durations/": {
+      "get": {
+        "operationId": "engineering_analytics_workflow_durations",
+        "description": "Successful workflow durations by execution context compared with the preceding equal window.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window start: relative ('-30d', '-8w') or ISO8601. Defaults to -30d. Any other value returns 400."
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window end: relative or ISO8601. Defaults to now. Any other value returns 400."
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "repo",
+            "schema": {
+              "type": "string"
+            },
+            "description": "'owner/name' repository to scope to when the selected source syncs several repositories (from the `sources` list). Defaults to the source's first repository."
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Connected GitHub data warehouse source to read from. Defaults to the oldest connected GitHub source that the `sources` list reports as synced, when the team has more than one."
+          }
+        ],
+        "tags": [
+          "engineering_analytics",
+          "engineering_analytics"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "engineering_analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDurationReport"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid window or source."
+          }
+        },
+        "x-product": [
+          "engineering_analytics"
+        ]
+      }
+    },
     "/api/projects/{project_id}/engineering_analytics/workflow_health/": {
       "get": {
         "operationId": "engineering_analytics_workflow_health",
-        "description": "Per-workflow CI health over a window (default last 24 hours, maximum 366 days): run count, success rate, p50/p95 duration, last failure time, latest-run status, and a zero-filled run history bucketed by hour/day/week to fit the window. Success rate covers runs that succeeded or ended in a decisive failure. Skipped, cancelled, neutral, and action-required runs are excluded. p50/p95 are over successful runs only, so cancelled (superseded) and failed runs never bias the duration trend. Runs under 10 seconds that did no work are excluded when longer successful runs exist. An all-fast workflow uses every successful run. Optionally scope to a single git branch via `branch`, to one workflow via `workflow_name`, or to one run group via `run_scope` (default_branch, pull_request, merge_queue). Use this for 'is CI getting slower' and 'which workflow is the long pole'; compare two windows to get a trend.",
+        "description": "Per-workflow CI health over a window (default last 24 hours, maximum 366 days): run count, success rate, p50/p95 duration, last failure time, latest-run status, and a zero-filled run history bucketed by hour/day/week to fit the window. Success rate covers runs that succeeded or ended in a decisive failure. Skipped, cancelled, neutral, and action-required runs are excluded. p50/p95 are over successful runs only, so cancelled (superseded) and failed runs never bias the duration trend. Runs under 10 seconds that did no work are excluded when longer successful runs exist. An all-fast workflow uses every successful run. Optionally scope to a single git branch via `branch`, to one workflow via `workflow_name`, or to one run group via `run_scope` (default_branch, pull_request, merge_queue, schedule, other). Use this for 'is CI getting slower' and 'which workflow is the long pole'; compare two windows to get a trend.",
         "parameters": [
           {
             "in": "query",
@@ -65198,10 +65543,12 @@
                 "all",
                 "default_branch",
                 "merge_queue",
-                "pull_request"
+                "other",
+                "pull_request",
+                "schedule"
               ]
             },
-            "description": "Which group of runs to report on: 'all' (default) is every run; 'default_branch' is runs on master or main; 'pull_request' is runs on PR branches, excluding default-branch and merge-queue runs; 'merge_queue' is the gate runs the merge queue fired before a merge landed. Fork PRs carry no PR attribution (a GitHub limitation), so they appear only under 'all'. Any other value is a 400."
+            "description": "Execution context. Default branch covers pushes to main or master. Pull requests include forks and drafts. Merge queue includes gate branches and merge groups. Other includes missing triggers."
           },
           {
             "in": "query",
@@ -65478,10 +65825,12 @@
                 "all",
                 "default_branch",
                 "merge_queue",
-                "pull_request"
+                "other",
+                "pull_request",
+                "schedule"
               ]
             },
-            "description": "Which group of runs to report on: 'all' (default) is every run; 'default_branch' is runs on master or main; 'pull_request' is runs on PR branches, excluding default-branch and merge-queue runs; 'merge_queue' is the gate runs the merge queue fired before a merge landed. Fork PRs carry no PR attribution (a GitHub limitation), so they appear only under 'all'. Any other value is a 400."
+            "description": "Execution context. Default branch covers pushes to main or master. Pull requests include forks and drafts. Merge queue includes gate branches and merge groups. Other includes missing triggers."
           },
           {
             "in": "query",
@@ -65583,10 +65932,12 @@
                 "all",
                 "default_branch",
                 "merge_queue",
-                "pull_request"
+                "other",
+                "pull_request",
+                "schedule"
               ]
             },
-            "description": "Which group of runs to report on: 'all' (default) is every run; 'default_branch' is runs on master or main; 'pull_request' is runs on PR branches, excluding default-branch and merge-queue runs; 'merge_queue' is the gate runs the merge queue fired before a merge landed. Fork PRs carry no PR attribution (a GitHub limitation), so they appear only under 'all'. Any other value is a 400."
+            "description": "Execution context. Default branch covers pushes to main or master. Pull requests include forks and drafts. Merge queue includes gate branches and merge groups. Other includes missing triggers."
           },
           {
             "in": "query",
@@ -65691,10 +66042,12 @@
                 "all",
                 "default_branch",
                 "merge_queue",
-                "pull_request"
+                "other",
+                "pull_request",
+                "schedule"
               ]
             },
-            "description": "Which group of runs to report on: 'all' (default) is every run; 'default_branch' is runs on master or main; 'pull_request' is runs on PR branches, excluding default-branch and merge-queue runs; 'merge_queue' is the gate runs the merge queue fired before a merge landed. Fork PRs carry no PR attribution (a GitHub limitation), so they appear only under 'all'. Any other value is a 400."
+            "description": "Execution context. Default branch covers pushes to main or master. Pull requests include forks and drafts. Merge queue includes gate branches and merge groups. Other includes missing triggers."
           },
           {
             "in": "query",
@@ -73482,6 +73835,14 @@
           },
           {
             "in": "query",
+            "name": "only_hidden",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "When true, keep only events a team admin has hidden. The inverse of `exclude_hidden` (Enterprise only)."
+          },
+          {
+            "in": "query",
             "name": "ordering",
             "schema": {
               "type": "array",
@@ -73849,6 +74210,50 @@
         "responses": {
           "200": {
             "description": "No response body"
+          }
+        },
+        "x-product": []
+      }
+    },
+    "/api/projects/{project_id}/event_definitions/{id}/references/": {
+      "get": {
+        "operationId": "event_definitions_references_retrieve",
+        "description": "The resources that use this event, directly or through an action that matches it: insights, experiments, shared metrics, actions, cohorts, workflows and surveys. Lists 50 at most, and sets `truncated` when more use the event. Leaves out deleted and archived resources. Lists them only when you can view every resource of these types, and an API token needs the read scope of every type. Otherwise sets `restricted` and lists nothing, and `used` says whether any resource uses the event. An insight matches on the events its query used at its last save, so when an action gains a step on this event, insights that use that action appear in the list once they are next saved.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A UUID string identifying this event definition.",
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "event_definitions"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "event_definition:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDefinitionReferences"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "x-product": []
@@ -127422,12 +127827,14 @@
                 "warehouse_destination",
                 "metrics",
                 "traces",
-                "error_tracking"
+                "error_tracking",
+                "data_modeling",
+                "data_quality"
               ],
               "type": "string",
               "minLength": 1
             },
-            "description": "Only alerts of this source kind, such as metrics. A kind the caller cannot read returns no alerts.\n\n* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking"
+            "description": "Only alerts of this source kind, such as metrics. A kind the caller cannot read returns no alerts.\n\n* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking\n* `data_modeling` - Data modeling\n* `data_quality` - Data quality"
           }
         ],
         "tags": [
@@ -127536,6 +127943,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127582,6 +128013,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127653,6 +128108,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127724,6 +128203,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127770,6 +128273,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127821,6 +128348,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127897,6 +128448,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -127975,6 +128550,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -128026,6 +128625,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -128082,6 +128705,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -128158,6 +128805,30 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "source_kind",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "data_modeling",
+                  "data_quality",
+                  "error_tracking",
+                  "insight",
+                  "logs",
+                  "metrics",
+                  "traces",
+                  "warehouse_destination",
+                  "warehouse_source"
+                ]
+              }
+            },
+            "description": "Only accept an alert of one of these source kinds, comma-separated. An alert of another kind returns 404, so a client built for one kind never reads or changes another kind's alert. A POST can send it in the body instead.",
+            "explode": false,
+            "style": "form"
           }
         ],
         "tags": [
@@ -133965,6 +134636,214 @@
         ]
       }
     },
+    "/api/projects/{project_id}/secret_requests/": {
+      "post": {
+        "operationId": "secret_requests_create",
+        "description": "Ask someone to enter a secret, such as a provider API key, in PostHog instead of in a chat.",
+        "summary": "Create a link for someone to enter a secret",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "secret_requests"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSecretRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSecretRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSecretRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "hog_flow:write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedSecretRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "secret_requests"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/secret_requests/{id}/": {
+      "get": {
+        "operationId": "secret_requests_retrieve",
+        "description": "Ask someone to enter a secret, such as a provider API key, in PostHog instead of in a chat.",
+        "summary": "Get whether a secret request is filled",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "secret_requests"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "hog_flow:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretRequest"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "secret_requests"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/secret_requests/{id}/submit/": {
+      "post": {
+        "operationId": "secret_requests_submit_create",
+        "description": "Ask someone to enter a secret, such as a provider API key, in PostHog instead of in a chat.",
+        "summary": "Enter the secret a request asks for",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "secret_requests"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitSecretRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitSecretRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitSecretRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "hog_flow:write"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The secret is stored."
+          },
+          "403": {
+            "description": "You can't enter this secret."
+          },
+          "404": {
+            "description": "The link has expired or was already used."
+          }
+        },
+        "x-product": [
+          "secret_requests"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/secret_requests/kinds/": {
+      "get": {
+        "operationId": "secret_requests_kinds_list",
+        "description": "Ask someone to enter a secret, such as a provider API key, in PostHog instead of in a chat.",
+        "summary": "List the kinds of secret to request",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "secret_requests"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "hog_flow:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SecretKind"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "secret_requests"
+        ]
+      }
+    },
     "/api/projects/{project_id}/session_recording_playlists/": {
       "get": {
         "operationId": "session_recording_playlists_list",
@@ -135385,6 +136264,13 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "session_recording:write"
+            ]
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -135440,7 +136326,9 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "session_recording:read"
+              "session_recording:read",
+              "session_recording_playlist:read",
+              "experiment:read"
             ]
           }
         ],
@@ -135450,6 +136338,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionRecordingForYouResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "replay",
+          "session_replay"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_recordings/match_counts/": {
+      "post": {
+        "operationId": "session_recordings_match_counts_create",
+        "description": "Counts the recordings matching each query without loading them, up to a small cap per query. Meant for comparing variations of one search, such as the same filters over a wider date range or with one filter removed, to explain an empty list.",
+        "summary": "Count the recordings that match each of several queries",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "replay",
+          "session_recordings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRecordingMatchCountsRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRecordingMatchCountsRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRecordingMatchCountsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "session_recording:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRecordingMatchCountsResponse"
                 }
               }
             },
@@ -143983,7 +144930,7 @@
     "/api/projects/{project_id}/signals/scout/project_profile/current/": {
       "get": {
         "operationId": "signals_scout_project_profile_get",
-        "description": "Return the team's deterministic project profile. The response opens with a compact `summary` envelope carrying the emit gate and the inbox report counts, then the full `payload`. The inventory runs to tens of kilobytes, so a client that truncates a long tool result still keeps the gate. Pass `summary_only=true` to omit `payload` entirely, or `sections` to get only the named inventory sections. For the internal scout token the response reflects the newest non-expired cached row or a freshly-built one (lazy compute on cache miss); `force_refresh=true` skips the cache and rebuilds from authoritative sources. Public read callers (session auth or a `signal_scout:read` PAK) get the newest stored profile whatever its age, with `stale=true` when it is past `expires_at`. They never build inline: when the team has no profile, the call starts a background build and returns 404, so retry in a minute. Read this at the start of a run to orient on the team's product mix, integrations, warehouse sources, signal coverage, and existing inbox surface.",
+        "description": "Return the team's deterministic project profile. The response opens with a compact `summary` envelope carrying the emit gate and the inbox report counts, then the full `payload`. The inventory runs to tens of kilobytes, so a client that truncates a long tool result still keeps the gate. Pass `summary_only=true` to omit `payload` entirely, or `sections` to get only the named inventory sections. For the internal scout token the response reflects the newest non-expired cached row or a freshly-built one (lazy compute on cache miss); `force_refresh=true` skips the cache and rebuilds from authoritative sources. Public read callers (session auth or a `signal_scout:read` PAK) get the newest stored profile whatever its age, with `stale=true` when it is past `expires_at`. They never build inline: when the team has no profile, the call starts a background build and returns 404, so retry in a minute. A task's sandbox token also gets the newest stored profile, but builds one inline when the team has none. Read this at the start of a run to orient on the team's product mix, integrations, warehouse sources, signal coverage, and existing inbox surface.",
         "summary": "Get the current project profile",
         "parameters": [
           {
@@ -144084,7 +145031,7 @@
             "description": "The team's current project profile: freshly built for the internal scout token, or the newest stored profile for other callers, with `stale=true` when it is past `expires_at`."
           },
           "404": {
-            "description": "The team has no project profile yet, and the caller is not the internal scout token (which builds on cache miss). A background build starts, so retry in a minute."
+            "description": "The team has no project profile yet, and the caller is neither the internal scout token nor a task's sandbox token (both build on cache miss). A background build starts, so retry in a minute."
           }
         },
         "x-product": [
@@ -167990,7 +168937,7 @@
     "/api/projects/{project_id}/vision/scanners/{id}/duplicate/": {
       "post": {
         "operationId": "vision_scanners_duplicate_create",
-        "description": "Copy a scanner into a new disabled scanner named \"<name> (copy)\".\n\nCopies the stored model row rather than the serializer's read representation, so a query\nthat no longer validates survives the copy; duplicating through the create endpoint would\nsilently drop it. Experiment targeting is the exception and follows the read path instead.\nUnlike create, no digest is provisioned: the copy starts disabled and unreviewed.",
+        "description": "Copy a scanner into a new disabled scanner named \"<name> (copy)\".\n\nCopies the stored model row rather than the serializer's read representation, so a query\nthat no longer validates survives the copy; duplicating through the create endpoint would\nsilently drop it. A scanner scoped to an experiment the caller cannot view is refused, not\ncopied without its scope. Legacy experiment targeting is never copied: the copy's experiment\nlives only in `scope`. A scope that names no variant is copied with the experiment's current\nvariants named, and is refused when they cannot be read.\nA scanner of the retired experiment type is copied as a summarizer with the same prompt and\nan experiment scope, because the API no longer writes that type. Unlike create, no digest is provisioned: the copy starts disabled and unreviewed.",
         "parameters": [
           {
             "in": "path",
@@ -190744,7 +191691,7 @@
                 "$ref": "#/components/schemas/AIWindowConfig"
               }
             ],
-            "description": "Analysis window for the report. Omitted = 'since_last_sent' (everything since the previous scheduled delivery)."
+            "description": "Analysis window for the report. Omitted = 'since_last_sent' (everything since the previous scheduled delivery, unless the prompt names a period, such as 'last 7 days', 'last month' or 'March 2026'). 'last_n_days' and 'days_ago_range' always win over the prompt."
           }
         }
       },
@@ -190890,7 +191837,7 @@
               }
             ],
             "default": "since_last_sent",
-            "description": "What the report analyzes each run:\n* `since_last_sent` (default) — everything since the previous successful scheduled delivery (gap-free; test/manual sends don't move the anchor)\n* `last_n_days` — a fixed trailing window of start_days_ago days\n* `days_ago_range` — the explicit range from start_days_ago to end_days_ago days ago\n\n* `since_last_sent` - Since last report\n* `last_n_days` - Last N days\n* `days_ago_range` - Between X and Y days ago"
+            "description": "What the report analyzes each run:\n* `since_last_sent` (default) — everything since the previous successful scheduled delivery (test/manual sends don't move the anchor), unless the prompt names a period, such as 'last 7 days', 'last month' or 'March 2026', which then sets the window\n* `last_n_days` — a fixed trailing window of start_days_ago days\n* `days_ago_range` — the explicit range from start_days_ago to end_days_ago days ago\n\n* `since_last_sent` - Since last report\n* `last_n_days` - Last N days\n* `days_ago_range` - Between X and Y days ago"
           },
           "start_days_ago": {
             "type": [
@@ -196414,6 +197361,136 @@
         ],
         "title": "ActionConversionGoal",
         "type": "object"
+      },
+      "ActionDetail": {
+        "type": "object",
+        "description": "Serializer mixin that handles tags for objects.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the action (must be unique within the project).",
+            "maxLength": 400
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description of what this action represents."
+          },
+          "tags": {
+            "type": "array",
+            "items": {}
+          },
+          "post_to_slack": {
+            "type": "boolean",
+            "description": "Whether to post a notification to Slack when this action is triggered."
+          },
+          "slack_message_format": {
+            "type": "string",
+            "description": "Custom Slack message format. Supports templates with event properties.",
+            "maxLength": 1200
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionStepJSON"
+            },
+            "description": "Action steps defining trigger conditions. Each step matches events by name, properties, URL, or element attributes. Multiple steps are OR-ed together."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserBasic"
+              }
+            ],
+            "readOnly": true
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "is_calculating": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "last_calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "team_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "is_action": {
+            "type": "boolean",
+            "readOnly": true,
+            "default": true
+          },
+          "bytecode_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true
+          },
+          "pinned_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 timestamp when the action was pinned, or null if not pinned. Set any value to pin, null to unpin."
+          },
+          "creation_context": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true
+          },
+          "_create_in_folder": {
+            "type": "string",
+            "writeOnly": true,
+            "title": " create in folder"
+          },
+          "user_access_level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "The effective access level the user has for this object"
+          },
+          "reference_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "How many insights, experiments, cohorts and destinations use the action, including ones the user cannot open. Null unless the request sets `include_reference_count`, the action is not deleted, and the caller can read all four resource types."
+          }
+        },
+        "required": [
+          "bytecode_error",
+          "created_at",
+          "created_by",
+          "creation_context",
+          "id",
+          "is_action",
+          "is_calculating",
+          "reference_count",
+          "team_id",
+          "user_access_level"
+        ]
       },
       "ActionListResponse": {
         "type": "object",
@@ -205927,6 +207004,19 @@
             "default": null,
             "description": "A human-readable string that represents a doc-comment.",
             "title": "Documentation"
+          },
+          "filterText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The text the editor matches the typed word against, when it differs from the label. Set when the label carries a prefix the user may not type, for example a model listed under `models.`.",
+            "title": "Filtertext"
           },
           "insertText": {
             "description": "A string or snippet that should be inserted in a document when selecting this completion.",
@@ -236112,6 +237202,19 @@
           "uploads"
         ]
       },
+      "CreateSecretRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind of secret, from the `kinds` endpoint.",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
       "CreateStaticCohortForFlagResponse": {
         "type": "object",
         "properties": {
@@ -236382,6 +237485,45 @@
           "pending_inputs",
           "success",
           "webhook_url"
+        ]
+      },
+      "CreatedSecretRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Secret request ID. Pass it to the endpoint that needs the secret once it's filled."
+          },
+          "kind": {
+            "type": "string",
+            "description": "The kind of secret."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SecretRequestStatusEnum"
+              }
+            ],
+            "description": "`pending` until someone enters the secret, then `filled`. `expired` once the link's time runs out.\n\n* `pending` - Waiting for the secret\n* `filled` - Filled\n* `expired` - Expired"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the link stops working."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The single-use link to give the person who has the secret. They sign in to PostHog to enter it, and can forward it to a teammate."
+          }
+        },
+        "required": [
+          "expires_at",
+          "id",
+          "kind",
+          "status",
+          "url"
         ]
       },
       "CreatedSourceEnum": {
@@ -239985,6 +241127,16 @@
               "null"
             ],
             "description": "True forces test accounts out of every tile, false forces them in, null keeps each tile's setting."
+          },
+          "metricVariables": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MetricsDashboardVariable"
+            },
+            "description": "Variables for PromQL metrics tiles, referenced in a query as `$name`. Each has a name, a source and a current value. Replaces the stored list; null clears it."
           }
         }
       },
@@ -242471,6 +243623,32 @@
           "results"
         ]
       },
+      "DataModelingAlertConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "saved_query_ids": {
+            "description": "Views the alert watches. With no views and no tags, the alert watches every materialized view in the project, including views added later.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Saved Query Ids",
+            "type": "array"
+          },
+          "tags": {
+            "description": "The alert also watches every view with any of these tags. Case is ignored.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "title": "DataModelingAlertConfig",
+        "type": "object"
+      },
       "DataModelingJob": {
         "type": "object",
         "properties": {
@@ -242682,6 +243860,254 @@
         ],
         "type": "string",
         "description": "* `Cancelled` - Cancelled\n* `Completed` - Completed\n* `Failed` - Failed\n* `Running` - Running\n* `Skipped` - Skipped"
+      },
+      "DataModelingPlatformAlertConfigurationCreate": {
+        "type": "object",
+        "description": "The settings of a new alert. Every one but source_config has a default, which is stored.",
+        "properties": {
+          "source_kind": {
+            "type": "string",
+            "description": "Product whose data the alert evaluates. It cannot change after the create."
+          },
+          "name": {
+            "type": "string",
+            "default": "Untitled alert",
+            "description": "Human-readable name of the alert. Defaults to 'Untitled alert'.",
+            "maxLength": 255
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the alert is evaluated on schedule. Defaults to true."
+          },
+          "source_config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataModelingAlertConfig"
+              }
+            ],
+            "description": "Settings for a data_modeling alert. The bound the alert is evaluated against is under condition."
+          },
+          "grouping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              }
+            ],
+            "default": {
+              "mode": "by_result_labels",
+              "keys": [
+                "saved_query_id"
+              ],
+              "max_instances": 25,
+              "on_overflow": "degrade_visible"
+            },
+            "description": "How the alert splits its results into instances. Defaults to mode by_result_labels with keys [\"saved_query_id\"] and max_instances 25."
+          },
+          "schedule_restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlertScheduleRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blocked local time windows (HH:MM in the project timezone) when the alert does not notify. Null means no quiet hours. Defaults to null."
+          },
+          "evaluation_periods": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "default": 1,
+            "description": "Number of recent checks considered when deciding to fire. Most source kinds allow up to 10; metrics alerts allow up to 1441. Defaults to 1."
+          },
+          "datapoints_to_alarm": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "default": 1,
+            "description": "Number of breaching checks within evaluation_periods required to fire. Cannot exceed evaluation_periods. Defaults to 1."
+          },
+          "cooldown_minutes": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "default": 0,
+            "description": "Minimum minutes between notifications for the same alert. Defaults to 0."
+          },
+          "send_resolved": {
+            "type": "boolean",
+            "default": true,
+            "description": "False stops the message destinations get when a firing ends. True sends the resolve messages the source sends, and insight alerts send none. Incident destinations always get the resolve, so their incidents close. Defaults to true."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels that say who owns the alert and how urgent it is, such as {\"team\": \"checkout\", \"severity\": \"critical\"}. Names use letters, digits and underscores. alertname and names that start with posthog_ are reserved. Values cannot use templates."
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Context for whoever responds, such as {\"runbook_url\": \"https://...\"}. Values use Go templates, as in Prometheus: {{ $labels.<name> }} reads a grouping key or label of the alert, {{ $value }} the checked value, with if, else, with, and the functions humanize, humanize1024, humanizeDuration, humanizePercentage, printf, print, reReplaceAll, match, toUpper, toLower, len, eq, ne, lt, le, gt, ge, and, or and not. An annotation whose name ends in _url must start with https://, and its host cannot use a label or the value."
+          }
+        },
+        "required": [
+          "source_config",
+          "source_kind"
+        ]
+      },
+      "DataModelingPlatformAlertConfigurationEdit": {
+        "type": "object",
+        "description": "The settings an edit can change. Each source kind subclasses it with a typed `source_config`.",
+        "properties": {
+          "source_kind": {
+            "type": "string",
+            "description": "Product whose data the alert evaluates. It cannot change, so it must match the stored value."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name of the alert.",
+            "maxLength": 255
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the alert is evaluated on schedule."
+          },
+          "source_config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataModelingAlertConfig"
+              }
+            ],
+            "description": "Settings for a data_modeling alert. The bound the alert is evaluated against is under condition."
+          },
+          "grouping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              }
+            ],
+            "description": "How the alert splits its results into instances."
+          },
+          "schedule_restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlertScheduleRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blocked local time windows (HH:MM in the project timezone) when the alert does not notify. Null means no quiet hours."
+          },
+          "evaluation_periods": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of recent checks considered when deciding to fire. Most source kinds allow up to 10; metrics alerts allow up to 1441."
+          },
+          "datapoints_to_alarm": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of breaching checks within evaluation_periods required to fire. Cannot exceed evaluation_periods."
+          },
+          "cooldown_minutes": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "description": "Minimum minutes between notifications for the same alert."
+          },
+          "send_resolved": {
+            "type": "boolean",
+            "description": "False stops the message destinations get when a firing ends. True sends the resolve messages the source sends, and insight alerts send none. Incident destinations always get the resolve, so their incidents close."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels that say who owns the alert and how urgent it is, such as {\"team\": \"checkout\", \"severity\": \"critical\"}. Names use letters, digits and underscores. alertname and names that start with posthog_ are reserved. Values cannot use templates."
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Context for whoever responds, such as {\"runbook_url\": \"https://...\"}. Values use Go templates, as in Prometheus: {{ $labels.<name> }} reads a grouping key or label of the alert, {{ $value }} the checked value, with if, else, with, and the functions humanize, humanize1024, humanizeDuration, humanizePercentage, printf, print, reReplaceAll, match, toUpper, toLower, len, eq, ne, lt, le, gt, ge, and, or and not. An annotation whose name ends in _url must start with https://, and its host cannot use a label or the value."
+          }
+        },
+        "required": [
+          "cooldown_minutes",
+          "datapoints_to_alarm",
+          "enabled",
+          "evaluation_periods",
+          "grouping",
+          "name",
+          "schedule_restriction",
+          "source_config",
+          "source_kind"
+        ]
+      },
+      "DataQualityAlertConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "check_ids": {
+            "description": "Checks the alert watches. With tags, a check matches when it is listed here or carries one of the tags. Both empty watches every check in the project, including checks added later. The grouping must be by_result_labels with keys [check_id].",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Check Ids",
+            "type": "array"
+          },
+          "tags": {
+            "description": "Watches every check that carries one of these tags. Matching ignores case.",
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Tags",
+            "type": "array"
+          },
+          "min_severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityCheckSeverityEnum"
+              }
+            ],
+            "default": "error",
+            "description": "error alerts only on error-severity checks. warn also alerts on warn-severity checks.",
+            "title": "Min Severity"
+          }
+        },
+        "title": "DataQualityAlertConfig",
+        "type": "object"
+      },
+      "DataQualityAlertDestination": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Where the alert sends: slack, webhook, teams, discord, or pagerduty."
+          },
+          "name": {
+            "type": "string",
+            "description": "The Slack channel name, or empty for a destination that has none."
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ]
       },
       "DataQualityCheck": {
         "type": "object",
@@ -243328,8 +244754,7 @@
           "error",
           "warn"
         ],
-        "type": "string",
-        "description": "* `error` - error\n* `warn` - warn"
+        "type": "string"
       },
       "DataQualityCheckType": {
         "type": "object",
@@ -243370,6 +244795,31 @@
         },
         "required": [
           "count"
+        ]
+      },
+      "DataQualityFailureAlert": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the alert on the alerts platform."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the alert."
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataQualityAlertDestination"
+            },
+            "description": "The alert's enabled destinations."
+          }
+        },
+        "required": [
+          "destinations",
+          "id",
+          "name"
         ]
       },
       "DataQualityGateConfig": {
@@ -243687,6 +245137,191 @@
           "subject_type",
           "subject_uuid",
           "updated_at"
+        ]
+      },
+      "DataQualityPlatformAlertConfigurationCreate": {
+        "type": "object",
+        "description": "The settings of a new alert. Every one but source_config has a default, which is stored.",
+        "properties": {
+          "source_kind": {
+            "type": "string",
+            "description": "Product whose data the alert evaluates. It cannot change after the create."
+          },
+          "name": {
+            "type": "string",
+            "default": "Untitled alert",
+            "description": "Human-readable name of the alert. Defaults to 'Untitled alert'.",
+            "maxLength": 255
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the alert is evaluated on schedule. Defaults to true."
+          },
+          "source_config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityAlertConfig"
+              }
+            ],
+            "description": "Settings for a data_quality alert. The bound the alert is evaluated against is under condition."
+          },
+          "grouping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              }
+            ],
+            "description": "How the alert splits its results into instances. Defaults to mode single."
+          },
+          "schedule_restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlertScheduleRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blocked local time windows (HH:MM in the project timezone) when the alert does not notify. Null means no quiet hours. Defaults to null."
+          },
+          "evaluation_periods": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "default": 1,
+            "description": "Number of recent checks considered when deciding to fire. Most source kinds allow up to 10; metrics alerts allow up to 1441. Defaults to 1."
+          },
+          "datapoints_to_alarm": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "default": 1,
+            "description": "Number of breaching checks within evaluation_periods required to fire. Cannot exceed evaluation_periods. Defaults to 1."
+          },
+          "cooldown_minutes": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "default": 0,
+            "description": "Minimum minutes between notifications for the same alert. Defaults to 0."
+          },
+          "send_resolved": {
+            "type": "boolean",
+            "default": true,
+            "description": "False stops the message destinations get when a firing ends. True sends the resolve messages the source sends, and insight alerts send none. Incident destinations always get the resolve, so their incidents close. Defaults to true."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels that say who owns the alert and how urgent it is, such as {\"team\": \"checkout\", \"severity\": \"critical\"}. Names use letters, digits and underscores. alertname and names that start with posthog_ are reserved. Values cannot use templates."
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Context for whoever responds, such as {\"runbook_url\": \"https://...\"}. Values use Go templates, as in Prometheus: {{ $labels.<name> }} reads a grouping key or label of the alert, {{ $value }} the checked value, with if, else, with, and the functions humanize, humanize1024, humanizeDuration, humanizePercentage, printf, print, reReplaceAll, match, toUpper, toLower, len, eq, ne, lt, le, gt, ge, and, or and not. An annotation whose name ends in _url must start with https://, and its host cannot use a label or the value."
+          }
+        },
+        "required": [
+          "source_config",
+          "source_kind"
+        ]
+      },
+      "DataQualityPlatformAlertConfigurationEdit": {
+        "type": "object",
+        "description": "The settings an edit can change. Each source kind subclasses it with a typed `source_config`.",
+        "properties": {
+          "source_kind": {
+            "type": "string",
+            "description": "Product whose data the alert evaluates. It cannot change, so it must match the stored value."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name of the alert.",
+            "maxLength": 255
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the alert is evaluated on schedule."
+          },
+          "source_config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityAlertConfig"
+              }
+            ],
+            "description": "Settings for a data_quality alert. The bound the alert is evaluated against is under condition."
+          },
+          "grouping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              }
+            ],
+            "description": "How the alert splits its results into instances."
+          },
+          "schedule_restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlertScheduleRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blocked local time windows (HH:MM in the project timezone) when the alert does not notify. Null means no quiet hours."
+          },
+          "evaluation_periods": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of recent checks considered when deciding to fire. Most source kinds allow up to 10; metrics alerts allow up to 1441."
+          },
+          "datapoints_to_alarm": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of breaching checks within evaluation_periods required to fire. Cannot exceed evaluation_periods."
+          },
+          "cooldown_minutes": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "description": "Minimum minutes between notifications for the same alert."
+          },
+          "send_resolved": {
+            "type": "boolean",
+            "description": "False stops the message destinations get when a firing ends. True sends the resolve messages the source sends, and insight alerts send none. Incident destinations always get the resolve, so their incidents close."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels that say who owns the alert and how urgent it is, such as {\"team\": \"checkout\", \"severity\": \"critical\"}. Names use letters, digits and underscores. alertname and names that start with posthog_ are reserved. Values cannot use templates."
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Context for whoever responds, such as {\"runbook_url\": \"https://...\"}. Values use Go templates, as in Prometheus: {{ $labels.<name> }} reads a grouping key or label of the alert, {{ $value }} the checked value, with if, else, with, and the functions humanize, humanize1024, humanizeDuration, humanizePercentage, printf, print, reReplaceAll, match, toUpper, toLower, len, eq, ne, lt, le, gt, ge, and, or and not. An annotation whose name ends in _url must start with https://, and its host cannot use a label or the value."
+          }
+        },
+        "required": [
+          "cooldown_minutes",
+          "datapoints_to_alarm",
+          "enabled",
+          "evaluation_periods",
+          "grouping",
+          "name",
+          "schedule_restriction",
+          "source_config",
+          "source_kind"
         ]
       },
       "DataQualityRunRequest": {
@@ -245886,7 +247521,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Unique name for the view. Used as the table name in HogQL queries and the node name in the data modeling Node.",
+            "description": "Unique name for the view. Used as the table name in HogQL queries and the node name in the data modeling Node. A new or renamed view is stored under the `models.` root, so `revenue` is saved as `models.revenue`. Queries can still use the name without the root when no table holds it.",
             "maxLength": 128
           },
           "tags": {
@@ -252513,7 +254148,7 @@
                 "type": "null"
               }
             ],
-            "description": "The experiment the draft watches, to pass on to create. Null when the draft watches every session the filters match, and on a project without `vision-scanner-scope`, where a drafted experiment stays in the experiment type's `scanner_config` instead."
+            "description": "The experiment the draft watches, to pass on to create. Null when the draft watches every session the filters match."
           },
           "estimated_monthly_observations": {
             "type": [
@@ -267681,7 +269316,7 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Whether the project gets suggestions. While false, the list returns none and the weekly run skips the project."
+            "description": "Whether the project gets suggestions. While false, the list returns none and the scheduled run skips the project."
           }
         },
         "required": [
@@ -270366,6 +272001,90 @@
           "last_updated_at",
           "name",
           "query_usage"
+        ]
+      },
+      "EventDefinitionReference": {
+        "type": "object",
+        "description": "A resource that uses an event. Serializes a `ResourceReference`.",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceReferenceTypeEnum"
+              }
+            ],
+            "description": "The kind of resource: insight, experiment, shared_metric, action, cohort, workflow or survey.\n\n* `insight` - Insight\n* `experiment` - Experiment\n* `shared_metric` - Shared metric\n* `action` - Action\n* `cohort` - Cohort\n* `workflow` - Workflow\n* `survey` - Survey"
+          },
+          "id": {
+            "type": "string",
+            "description": "The resource's ID: an integer, a UUID, or an insight's short ID, depending on the type."
+          },
+          "name": {
+            "type": "string",
+            "description": "The resource's name."
+          },
+          "url": {
+            "type": "string",
+            "description": "The relative URL of the resource in the app."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the resource was created."
+          },
+          "created_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UserBasic"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user who created the resource."
+          }
+        },
+        "required": [
+          "created_at",
+          "created_by",
+          "id",
+          "name",
+          "type",
+          "url"
+        ]
+      },
+      "EventDefinitionReferences": {
+        "type": "object",
+        "description": "The resources that use an event. Serializes an `EventReferences`.",
+        "properties": {
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventDefinitionReference"
+            },
+            "description": "The resources that use the event. Empty when `restricted` is true."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Whether more resources use the event than `references` lists, because the list is capped."
+          },
+          "restricted": {
+            "type": "boolean",
+            "description": "Whether the list is withheld because you can't view every resource that could use the event. `references` is then empty and `truncated` false, so only `used` carries information."
+          },
+          "used": {
+            "type": "boolean",
+            "description": "Whether any resource uses the event, including ones you can't view."
+          }
+        },
+        "required": [
+          "references",
+          "restricted",
+          "truncated",
+          "used"
         ]
       },
       "EventElement": {
@@ -291211,21 +292930,24 @@
       },
       "ForYouPanelEnum": {
         "enum": [
-          "watching"
+          "watching",
+          "work"
         ],
         "type": "string",
-        "description": "* `watching` - Because of what you watch"
+        "description": "* `watching` - Because of what you watch\n* `work` - From your work"
       },
       "ForYouReasonEnum": {
         "enum": [
           "watched_person",
           "watched_page",
+          "saved_filter",
+          "your_experiment",
           "teammates_watched",
           "frustrated",
           "unwatched"
         ],
         "type": "string",
-        "description": "* `watched_person` - From a person you watched before\n* `watched_page` - Visits a page you often watch\n* `teammates_watched` - Watched by teammates\n* `frustrated` - Showed frustration\n* `unwatched` - Nobody has watched it yet"
+        "description": "* `watched_person` - From a person you watched before\n* `watched_page` - Visits a page you often watch\n* `saved_filter` - Matches a filter you saved\n* `your_experiment` - In an experiment you run\n* `teammates_watched` - Watched by teammates\n* `frustrated` - Showed frustration\n* `unwatched` - Nobody has watched it yet"
       },
       "ForecastDetectorConfig": {
         "additionalProperties": false,
@@ -311871,6 +313593,14 @@
             "readOnly": true,
             "description": "Warnings from the run that produced these results. A `warehouse_sync` warning means the query read a data warehouse table whose sync failed, is paused, or is overdue, so the results can be out of date. Reflects the sync state when the results were computed. Null for shared insights."
           },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Why the insight returned no result, for example a feature flag that gates its product or a failed query. Null when the run succeeded or the insight is shared."
+          },
           "user_access_level": {
             "type": [
               "string",
@@ -316347,6 +318077,11 @@
             ],
             "readOnly": true
           },
+          "can_use": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether you can pin this key to a judge or run it in the playground: you added it, a project admin added it, or you are a project admin."
+          },
           "last_used_at": {
             "type": [
               "string",
@@ -316361,6 +318096,7 @@
           "api_version_display",
           "azure_endpoint_display",
           "base_url_display",
+          "can_use",
           "created_at",
           "created_by",
           "error_message",
@@ -370893,6 +372629,88 @@
           }
         }
       },
+      "PatchedDataModelingPlatformAlertConfigurationEdit": {
+        "type": "object",
+        "description": "The settings an edit can change. Each source kind subclasses it with a typed `source_config`.",
+        "properties": {
+          "source_kind": {
+            "type": "string",
+            "description": "Product whose data the alert evaluates. It cannot change, so it must match the stored value."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name of the alert.",
+            "maxLength": 255
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the alert is evaluated on schedule."
+          },
+          "source_config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataModelingAlertConfig"
+              }
+            ],
+            "description": "Settings for a data_modeling alert. The bound the alert is evaluated against is under condition."
+          },
+          "grouping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              }
+            ],
+            "description": "How the alert splits its results into instances."
+          },
+          "schedule_restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlertScheduleRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blocked local time windows (HH:MM in the project timezone) when the alert does not notify. Null means no quiet hours."
+          },
+          "evaluation_periods": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of recent checks considered when deciding to fire. Most source kinds allow up to 10; metrics alerts allow up to 1441."
+          },
+          "datapoints_to_alarm": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of breaching checks within evaluation_periods required to fire. Cannot exceed evaluation_periods."
+          },
+          "cooldown_minutes": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "description": "Minimum minutes between notifications for the same alert."
+          },
+          "send_resolved": {
+            "type": "boolean",
+            "description": "False stops the message destinations get when a firing ends. True sends the resolve messages the source sends, and insight alerts send none. Incident destinations always get the resolve, so their incidents close."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels that say who owns the alert and how urgent it is, such as {\"team\": \"checkout\", \"severity\": \"critical\"}. Names use letters, digits and underscores. alertname and names that start with posthog_ are reserved. Values cannot use templates."
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Context for whoever responds, such as {\"runbook_url\": \"https://...\"}. Values use Go templates, as in Prometheus: {{ $labels.<name> }} reads a grouping key or label of the alert, {{ $value }} the checked value, with if, else, with, and the functions humanize, humanize1024, humanizeDuration, humanizePercentage, printf, print, reReplaceAll, match, toUpper, toLower, len, eq, ne, lt, le, gt, ge, and, or and not. An annotation whose name ends in _url must start with https://, and its host cannot use a label or the value."
+          }
+        }
+      },
       "PatchedDataQualityCheck": {
         "type": "object",
         "description": "A check as it reads back, and everything an edit may change about it.\n\nThe subject is not one of those: it is writable only on ``DataQualityCheckCreate``.",
@@ -371124,6 +372942,88 @@
           }
         }
       },
+      "PatchedDataQualityPlatformAlertConfigurationEdit": {
+        "type": "object",
+        "description": "The settings an edit can change. Each source kind subclasses it with a typed `source_config`.",
+        "properties": {
+          "source_kind": {
+            "type": "string",
+            "description": "Product whose data the alert evaluates. It cannot change, so it must match the stored value."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name of the alert.",
+            "maxLength": 255
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the alert is evaluated on schedule."
+          },
+          "source_config": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityAlertConfig"
+              }
+            ],
+            "description": "Settings for a data_quality alert. The bound the alert is evaluated against is under condition."
+          },
+          "grouping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              }
+            ],
+            "description": "How the alert splits its results into instances."
+          },
+          "schedule_restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AlertScheduleRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Blocked local time windows (HH:MM in the project timezone) when the alert does not notify. Null means no quiet hours."
+          },
+          "evaluation_periods": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of recent checks considered when deciding to fire. Most source kinds allow up to 10; metrics alerts allow up to 1441."
+          },
+          "datapoints_to_alarm": {
+            "type": "integer",
+            "maximum": 1441,
+            "minimum": 1,
+            "description": "Number of breaching checks within evaluation_periods required to fire. Cannot exceed evaluation_periods."
+          },
+          "cooldown_minutes": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "description": "Minimum minutes between notifications for the same alert."
+          },
+          "send_resolved": {
+            "type": "boolean",
+            "description": "False stops the message destinations get when a firing ends. True sends the resolve messages the source sends, and insight alerts send none. Incident destinations always get the resolve, so their incidents close."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels that say who owns the alert and how urgent it is, such as {\"team\": \"checkout\", \"severity\": \"critical\"}. Names use letters, digits and underscores. alertname and names that start with posthog_ are reserved. Values cannot use templates."
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Context for whoever responds, such as {\"runbook_url\": \"https://...\"}. Values use Go templates, as in Prometheus: {{ $labels.<name> }} reads a grouping key or label of the alert, {{ $value }} the checked value, with if, else, with, and the functions humanize, humanize1024, humanizeDuration, humanizePercentage, printf, print, reReplaceAll, match, toUpper, toLower, len, eq, ne, lt, le, gt, ge, and, or and not. An annotation whose name ends in _url must start with https://, and its host cannot use a label or the value."
+          }
+        }
+      },
       "PatchedDataWarehouseExpression": {
         "type": "object",
         "properties": {
@@ -371196,7 +373096,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Unique name for the view. Used as the table name in HogQL queries and the node name in the data modeling Node.",
+            "description": "Unique name for the view. Used as the table name in HogQL queries and the node name in the data modeling Node. A new or renamed view is stored under the `models.` root, so `revenue` is saved as `models.revenue`. Queries can still use the name without the root when no table holds it.",
             "maxLength": 128
           },
           "tags": {
@@ -372782,7 +374682,7 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "Whether the project gets suggestions. While false, the list returns none and the weekly run skips the project."
+            "description": "Whether the project gets suggestions. While false, the list returns none and the scheduled run skips the project."
           }
         }
       },
@@ -376762,6 +378662,11 @@
             ],
             "readOnly": true
           },
+          "can_use": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether you can pin this key to a judge or run it in the playground: you added it, a project admin added it, or you are a project admin."
+          },
           "last_used_at": {
             "type": [
               "string",
@@ -378912,6 +380817,12 @@
       "PatchedPlatformAlertConfigurationEdit": {
         "oneOf": [
           {
+            "$ref": "#/components/schemas/PatchedDataModelingPlatformAlertConfigurationEdit"
+          },
+          {
+            "$ref": "#/components/schemas/PatchedDataQualityPlatformAlertConfigurationEdit"
+          },
+          {
             "$ref": "#/components/schemas/PatchedErrorTrackingPlatformAlertConfigurationEdit"
           },
           {
@@ -378936,6 +380847,8 @@
         "discriminator": {
           "propertyName": "source_kind",
           "mapping": {
+            "data_modeling": "#/components/schemas/PatchedDataModelingPlatformAlertConfigurationEdit",
+            "data_quality": "#/components/schemas/PatchedDataQualityPlatformAlertConfigurationEdit",
             "error_tracking": "#/components/schemas/PatchedErrorTrackingPlatformAlertConfigurationEdit",
             "insight": "#/components/schemas/PatchedInsightPlatformAlertConfigurationEdit",
             "logs": "#/components/schemas/PatchedLogsPlatformAlertConfigurationEdit",
@@ -379969,7 +381882,7 @@
                 "type": "null"
               }
             ],
-            "description": "The experiment this scanner's targeting watches, if any. Set null when the experiment targeting is removed."
+            "description": "The experiment an older scanner's targeting watches, if any. Read-only in practice: a write that sets or changes it is refused, so set `scope` to watch an experiment."
           },
           "scope": {
             "oneOf": [
@@ -380116,7 +382029,7 @@
           },
           "disabled_reason": {
             "readOnly": true,
-            "description": "Why the scanner is off, or null when it is on or was created off. `manual`: a person turned it off. `free_credits_used`: a `free_only` scanner stopped when the free credits ran out. `no_ai_consent`: the organization has not approved AI data processing. `creator_lost_access`: the creator can no longer view recordings, which the sweep reads as them, so turning the scanner on requires `take_over_as_creator`. `experiment_deleted`: its experiment was deleted.\n\n* `manual` - Turned off by a person\n* `free_credits_used` - Free credits used\n* `no_ai_consent` - No AI consent\n* `creator_lost_access` - Creator lost access\n* `experiment_deleted` - Experiment deleted",
+            "description": "Why the scanner is off, or null when it is on or was created off. `manual`: a person turned it off. `free_credits_used`: a `free_only` scanner stopped when the free credits ran out. `no_ai_consent`: the organization has not approved AI data processing. `creator_lost_access`: the creator can no longer view recordings, which the sweep reads as them, so turning the scanner on requires `take_over_as_creator`. `experiment_deleted`: its experiment was deleted. `experiment_scope_invalid`: its experiment scope cannot be read, so it would scan sessions outside the experiment.\n\n* `manual` - Turned off by a person\n* `free_credits_used` - Free credits used\n* `no_ai_consent` - No AI consent\n* `creator_lost_access` - Creator lost access\n* `experiment_deleted` - Experiment deleted\n* `experiment_scope_invalid` - Invalid experiment scope",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/ScannerDisabledReasonEnum"
@@ -381181,7 +383094,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Per-source settings as a JSON object. Keys read by the emission actionability gate on sources that define one (most data warehouse imports, and Conversations): `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. The emission actionability gate applies it when deciding which records become signals; rules apply from the next sync and nothing already emitted is retracted. `default_not_actionable` (boolean, default false) flips the gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. Other sources store these keys without reading them yet; future pipeline stages will consume the same steering text. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. The GitHub issue source (`source_product=github`, `source_type=issue`) also keeps a list of paused repositories, which this field never returns or accepts: read and change it with the GitHub repositories endpoints. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
+            "description": "Per-source settings as a JSON object. `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. An actionability gate applies it when deciding which records become signals; rules apply to new records only and nothing already emitted is retracted. Two kinds of source read it. Sources with a batch actionability gate (most data warehouse imports, and Conversations) apply it from the next sync. These sources that emit signals directly apply it to each new signal, by `source_product` (`source_type`): `analytics` (`alert_firing`, `anomaly_investigation`); `error_tracking` (`issue_created`, `issue_reopened`, `issue_spiking`); `health_checks` (`health_issue`). On these direct sources the gate runs only when steering text is set, so without it every signal is kept with no added model call. `default_not_actionable` (boolean, default false) flips the batch gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. The direct sources ignore this key. Other sources store these keys without reading them. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. The GitHub issue source (`source_product=github`, `source_type=issue`) also keeps a list of paused repositories, which this field never returns or accepts: read and change it with the GitHub repositories endpoints. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
           },
           "config_set": {
             "type": "object",
@@ -384169,11 +386082,11 @@
                 "$ref": "#/components/schemas/WorkloadProviderKeyEnum"
               }
             ],
-            "description": "The workload provider. Set custom_oidc to trust your own OIDC issuer. Otherwise PostHog sets it from the issuer. It can't change once the policy exists.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
+            "description": "The workload provider. Set custom_oidc to trust your own OIDC issuer. Otherwise PostHog sets it from the issuer. It can't change once the policy exists.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `claude_managed_agents` - Claude Managed Agents\n* `custom_oidc` - Custom OIDC issuer"
           },
           "subject_name": {
             "type": "string",
-            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required except for custom_oidc, where PostHog copies the subject.",
+            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required unless the provider's subject_name_is_subject is true, in which case PostHog copies the subject.",
             "maxLength": 255
           },
           "subject": {
@@ -389573,7 +391486,7 @@
               }
             ],
             "readOnly": true,
-            "description": "Product whose data the alert evaluates.\n\n* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking"
+            "description": "Product whose data the alert evaluates.\n\n* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking\n* `data_modeling` - Data modeling\n* `data_quality` - Data quality"
           },
           "alert_kind": {
             "allOf": [
@@ -389847,6 +391760,12 @@
       "PlatformAlertConfigurationCreate": {
         "oneOf": [
           {
+            "$ref": "#/components/schemas/DataModelingPlatformAlertConfigurationCreate"
+          },
+          {
+            "$ref": "#/components/schemas/DataQualityPlatformAlertConfigurationCreate"
+          },
+          {
             "$ref": "#/components/schemas/ErrorTrackingPlatformAlertConfigurationCreate"
           },
           {
@@ -389868,6 +391787,8 @@
         "discriminator": {
           "propertyName": "source_kind",
           "mapping": {
+            "data_modeling": "#/components/schemas/DataModelingPlatformAlertConfigurationCreate",
+            "data_quality": "#/components/schemas/DataQualityPlatformAlertConfigurationCreate",
             "error_tracking": "#/components/schemas/ErrorTrackingPlatformAlertConfigurationCreate",
             "logs": "#/components/schemas/LogsPlatformAlertConfigurationCreate",
             "metrics": "#/components/schemas/MetricsPlatformAlertConfigurationCreate",
@@ -389879,6 +391800,12 @@
       },
       "PlatformAlertConfigurationEdit": {
         "oneOf": [
+          {
+            "$ref": "#/components/schemas/DataModelingPlatformAlertConfigurationEdit"
+          },
+          {
+            "$ref": "#/components/schemas/DataQualityPlatformAlertConfigurationEdit"
+          },
           {
             "$ref": "#/components/schemas/ErrorTrackingPlatformAlertConfigurationEdit"
           },
@@ -389904,6 +391831,8 @@
         "discriminator": {
           "propertyName": "source_kind",
           "mapping": {
+            "data_modeling": "#/components/schemas/DataModelingPlatformAlertConfigurationEdit",
+            "data_quality": "#/components/schemas/DataQualityPlatformAlertConfigurationEdit",
             "error_tracking": "#/components/schemas/ErrorTrackingPlatformAlertConfigurationEdit",
             "insight": "#/components/schemas/InsightPlatformAlertConfigurationEdit",
             "logs": "#/components/schemas/LogsPlatformAlertConfigurationEdit",
@@ -389922,10 +391851,12 @@
           "warehouse_destination",
           "metrics",
           "traces",
-          "error_tracking"
+          "error_tracking",
+          "data_modeling",
+          "data_quality"
         ],
         "type": "string",
-        "description": "* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking"
+        "description": "* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking\n* `data_modeling` - Data modeling\n* `data_quality` - Data quality"
       },
       "PlatformAlertCreateDestination": {
         "type": "object",
@@ -390260,7 +392191,7 @@
                 "$ref": "#/components/schemas/PlatformAlertConfigurationSourceKindEnum"
               }
             ],
-            "description": "The source kind, as `source_kind` takes it.\n\n* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking"
+            "description": "The source kind, as `source_kind` takes it.\n\n* `logs` - Logs\n* `insight` - Insight\n* `warehouse_source` - Warehouse source\n* `warehouse_destination` - Warehouse destination\n* `metrics` - Metrics\n* `traces` - Traces\n* `error_tracking` - Error tracking\n* `data_modeling` - Data modeling\n* `data_quality` - Data quality"
           },
           "count": {
             "type": "integer",
@@ -393667,7 +395598,7 @@
           },
           "stale": {
             "type": "boolean",
-            "description": "True when the profile is past `expires_at`. Only read-only callers get a stale profile. Read `computed_at` to see how old it is, and verify a detail live when its age matters."
+            "description": "True when the profile is past `expires_at`, or was built on an older `source_version`, where a section added since reads as null. Only read-only callers get a stale profile. Read `computed_at` to see how old it is, and verify a detail live when its age matters."
           },
           "source_version": {
             "type": "string",
@@ -396182,6 +398113,88 @@
           "comments"
         ]
       },
+      "PullRequestFlow": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PullRequestPeriod"
+              }
+            ],
+            "description": "Selected period."
+          },
+          "previous": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PullRequestPeriod"
+              }
+            ],
+            "description": "Immediately preceding equal period."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PullRequestPeriod"
+            },
+            "description": "Daily observations in UTC."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PullRequestObservation"
+            },
+            "description": "Matching evidence in rank order."
+          },
+          "earliest_opened_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Oldest observed PR creation, a lower bound on history."
+          },
+          "pull_requests_synced_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start of last successful PR sync."
+          },
+          "issue_events_synced_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Start of last successful issue event sync."
+          },
+          "runs_synced_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Oldest contributing run sync."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Matching pull requests before pagination."
+          }
+        },
+        "required": [
+          "current",
+          "days",
+          "earliest_opened_at",
+          "issue_events_synced_at",
+          "items",
+          "previous",
+          "pull_requests_synced_at",
+          "runs_synced_at",
+          "total"
+        ]
+      },
       "PullRequestFrictionBreakdown": {
         "type": "object",
         "properties": {
@@ -396517,6 +398530,202 @@
           "rerun_cycles",
           "state",
           "title"
+        ]
+      },
+      "PullRequestObservation": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "Repository owner/name from the PR base."
+          },
+          "number": {
+            "type": "integer",
+            "description": "Repository pull request number."
+          },
+          "title": {
+            "type": "string",
+            "description": "Current title."
+          },
+          "author": {
+            "type": "string",
+            "description": "GitHub handle."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the pull request opened."
+          },
+          "merged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the pull request merged."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last recorded closure."
+          },
+          "open_to_merge_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Elapsed time including drafts."
+          },
+          "ready_to_merge_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Elapsed time from last ready event, or creation when covered without transitions."
+          },
+          "commits": {
+            "type": "integer",
+            "description": "Distinct commits with a decisive PR run."
+          },
+          "failed_commits": {
+            "type": "integer",
+            "description": "Distinct commits with a failed PR run."
+          },
+          "github_runs": {
+            "type": "integer",
+            "description": "GitHub PR runs with a recorded attempt."
+          },
+          "reruns": {
+            "type": "integer",
+            "description": "Extra attempts of GitHub PR runs."
+          },
+          "gates": {
+            "type": "integer",
+            "description": "Distinct merge queue branches."
+          }
+        },
+        "required": [
+          "author",
+          "closed_at",
+          "commits",
+          "created_at",
+          "failed_commits",
+          "gates",
+          "github_runs",
+          "merged_at",
+          "number",
+          "open_to_merge_seconds",
+          "ready_to_merge_seconds",
+          "repository",
+          "reruns",
+          "title"
+        ]
+      },
+      "PullRequestPeriod": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "description": "First included UTC date."
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "description": "Exclusive UTC end."
+          },
+          "opened": {
+            "type": "integer",
+            "description": "Created during the period."
+          },
+          "closed": {
+            "type": "integer",
+            "description": "Closed without merging by latest closure date."
+          },
+          "merged": {
+            "type": "integer",
+            "description": "Merged during the period."
+          },
+          "open_samples": {
+            "type": "integer",
+            "description": "Merges with a valid creation timestamp."
+          },
+          "ready_samples": {
+            "type": "integer",
+            "description": "Merges with an observable ready time."
+          },
+          "median_open_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median elapsed seconds from opening to merge, including draft time."
+          },
+          "p90_open_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "90th percentile of elapsed seconds from opening to merge."
+          },
+          "median_ready_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median elapsed seconds from last ready time to merge."
+          },
+          "ci_samples": {
+            "type": "integer",
+            "description": "Merges with conclusive PR CI on a known commit in the last seven days before merge."
+          },
+          "repeated_failures": {
+            "type": "integer",
+            "description": "Merges with failures on at least two distinct commits."
+          },
+          "rerun_samples": {
+            "type": "integer",
+            "description": "Merges with GitHub PR run attempt metadata."
+          },
+          "reruns": {
+            "type": "integer",
+            "description": "Merges with a GitHub PR run past attempt one."
+          },
+          "queued": {
+            "type": "integer",
+            "description": "Merges with an observed queue gate."
+          },
+          "repeated_gates": {
+            "type": "integer",
+            "description": "Merges with more than one gate branch."
+          }
+        },
+        "required": [
+          "ci_samples",
+          "closed",
+          "end",
+          "median_open_seconds",
+          "median_ready_seconds",
+          "merged",
+          "open_samples",
+          "opened",
+          "p90_open_seconds",
+          "queued",
+          "ready_samples",
+          "repeated_failures",
+          "repeated_gates",
+          "rerun_samples",
+          "reruns",
+          "start"
         ]
       },
       "PullRequestReadyToMerge": {
@@ -427690,7 +429899,7 @@
                 "type": "null"
               }
             ],
-            "description": "The experiment this scanner's targeting watches, if any. Set null when the experiment targeting is removed."
+            "description": "The experiment an older scanner's targeting watches, if any. Read-only in practice: a write that sets or changes it is refused, so set `scope` to watch an experiment."
           },
           "scope": {
             "oneOf": [
@@ -427837,7 +430046,7 @@
           },
           "disabled_reason": {
             "readOnly": true,
-            "description": "Why the scanner is off, or null when it is on or was created off. `manual`: a person turned it off. `free_credits_used`: a `free_only` scanner stopped when the free credits ran out. `no_ai_consent`: the organization has not approved AI data processing. `creator_lost_access`: the creator can no longer view recordings, which the sweep reads as them, so turning the scanner on requires `take_over_as_creator`. `experiment_deleted`: its experiment was deleted.\n\n* `manual` - Turned off by a person\n* `free_credits_used` - Free credits used\n* `no_ai_consent` - No AI consent\n* `creator_lost_access` - Creator lost access\n* `experiment_deleted` - Experiment deleted",
+            "description": "Why the scanner is off, or null when it is on or was created off. `manual`: a person turned it off. `free_credits_used`: a `free_only` scanner stopped when the free credits ran out. `no_ai_consent`: the organization has not approved AI data processing. `creator_lost_access`: the creator can no longer view recordings, which the sweep reads as them, so turning the scanner on requires `take_over_as_creator`. `experiment_deleted`: its experiment was deleted. `experiment_scope_invalid`: its experiment scope cannot be read, so it would scan sessions outside the experiment.\n\n* `manual` - Turned off by a person\n* `free_credits_used` - Free credits used\n* `no_ai_consent` - No AI consent\n* `creator_lost_access` - Creator lost access\n* `experiment_deleted` - Experiment deleted\n* `experiment_scope_invalid` - Invalid experiment scope",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/ScannerDisabledReasonEnum"
@@ -428231,6 +430440,142 @@
           "team_id"
         ]
       },
+      "RepoHealth": {
+        "type": "object",
+        "properties": {
+          "success_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Fraction of conclusive runs that succeeded (0-1) in the window. Skipped, cancelled, neutral, and action_required runs are excluded. Null if no run reached a verdict."
+          },
+          "success_rate_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Conclusive-run success rate over the previous window. Null if no run reached a verdict."
+          },
+          "merged_pr_count": {
+            "type": "integer",
+            "description": "PRs merged in the window, all authors and bots included. billable_minutes and estimated_cost_usd cover every run in the window, including default-branch and unmerged PR runs, so dividing them by this count spreads all CI spend over the merges."
+          },
+          "merged_pr_count_prev": {
+            "type": "integer",
+            "description": "Merged-PR count over the previous window."
+          },
+          "reverting_pr_count": {
+            "type": "integer",
+            "description": "PRs merged in the window whose title names a revert: GitHub's 'Revert \"...\"', the same wording after a conventional-commit type such as 'fix(scope): revert \"...\"', or a conventional-commit 'revert: ...' / 'revert(scope): ...' title. Counts the revert when it merges, not the change it undid, which may have merged in an earlier window. Same population as merged_pr_count."
+          },
+          "reverting_pr_count_prev": {
+            "type": "integer",
+            "description": "Reverting-PR count over the previous window."
+          },
+          "revert_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "reverting_pr_count divided by merged_pr_count: the share of merges that undid an earlier merge. The guardrail to watch when review requirements are loosened. Null when nothing merged."
+          },
+          "revert_share_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The same share over the previous window. Null when nothing merged."
+          },
+          "billable_minutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Billable (self-hosted) job minutes in the window; null when the job-level source isn't synced."
+          },
+          "estimated_cost_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Estimated CI cost in USD (billable minutes x runner-tier rate); null when the job-level source isn't synced."
+          },
+          "estimated_cost_usd_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Estimated cost over the previous window; null when the job-level source isn't synced."
+          },
+          "cost_per_merge_usd": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "estimated_cost_usd divided by merged_pr_count: the window's CI cost per merged PR. Null when the job-level source isn't synced or nothing merged."
+          },
+          "cost_per_merge_usd_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The same ratio over the previous window. Null when the job-level source isn't synced or nothing merged."
+          },
+          "median_time_to_green_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median wall clock for a PR push round to settle fully green over the window: the window-level twin of time_to_green_series, same population and exclusions. Null when no fully green rounds."
+          },
+          "median_time_to_green_seconds_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The same median over the previous window. Null when no fully green rounds."
+          },
+          "jobs_available": {
+            "type": "boolean",
+            "description": "Whether the job-level source is synced (cost and queue figures exist)."
+          },
+          "default_branch": {
+            "type": "string",
+            "description": "'master' or 'main', picked by observed run volume in the window."
+          }
+        },
+        "required": [
+          "billable_minutes",
+          "cost_per_merge_usd",
+          "cost_per_merge_usd_prev",
+          "default_branch",
+          "estimated_cost_usd",
+          "estimated_cost_usd_prev",
+          "jobs_available",
+          "median_time_to_green_seconds",
+          "median_time_to_green_seconds_prev",
+          "merged_pr_count",
+          "merged_pr_count_prev",
+          "revert_share",
+          "revert_share_prev",
+          "reverting_pr_count",
+          "reverting_pr_count_prev",
+          "success_rate",
+          "success_rate_prev"
+        ]
+      },
       "RepoOverview": {
         "type": "object",
         "properties": {
@@ -428284,14 +430629,6 @@
             },
             "description": "Reverting merges over all merges (all authors, bots included) per bucket across the window, oldest first, zero-filled, bucketed by revert_share_series_granularity. Empty buckets carry a null share; the whole series is empty when include_series=false."
           },
-          "run_count": {
-            "type": "integer",
-            "description": "Workflow runs started in the window, all branches and workflows."
-          },
-          "run_count_prev": {
-            "type": "integer",
-            "description": "Same count over the equal-length window immediately before date_from: the delta baseline."
-          },
           "success_rate": {
             "type": [
               "number",
@@ -428307,14 +430644,6 @@
             ],
             "format": "double",
             "description": "Conclusive-run success rate over the previous window. Null if no run reached a verdict."
-          },
-          "rerun_cycles": {
-            "type": "integer",
-            "description": "Runs in the window that were a 2nd+ attempt (attempt > 1)."
-          },
-          "rerun_cycles_prev": {
-            "type": "integer",
-            "description": "Re-run cycles over the previous window."
           },
           "merged_pr_count": {
             "type": "integer",
@@ -428348,38 +430677,6 @@
             "format": "double",
             "description": "The same share over the previous window. Null when nothing merged."
           },
-          "median_open_to_merge_seconds": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Median merged_at - created_at over PRs merged in the window, bots and drafts excluded. Coarse by design: draft and ready-for-review time are fused. Null when nothing merged."
-          },
-          "median_open_to_merge_seconds_prev": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "The same median over the previous window. Null when nothing merged."
-          },
-          "median_ready_to_merge_seconds": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Median per-PR ready_to_merge_seconds (the true cycle time: merged_at minus the last observed ready-for-review transition) over PRs merged in the window, bots and drafts excluded. Null when the issue-events table isn't synced or no merged PR has an observed value; fall back to median_open_to_merge_seconds and label it open-to-merge."
-          },
-          "median_ready_to_merge_seconds_prev": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "The same median over the previous window. Null when not observed."
-          },
           "billable_minutes": {
             "type": [
               "number",
@@ -428387,14 +430684,6 @@
             ],
             "format": "double",
             "description": "Billable (self-hosted) job minutes in the window; null when the job-level source isn't synced."
-          },
-          "billable_minutes_prev": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Billable minutes over the previous window; null when the job-level source isn't synced."
           },
           "estimated_cost_usd": {
             "type": [
@@ -428427,6 +430716,86 @@
             ],
             "format": "double",
             "description": "The same ratio over the previous window. Null when the job-level source isn't synced or nothing merged."
+          },
+          "median_time_to_green_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median wall clock for a PR push round to settle fully green over the window: the window-level twin of time_to_green_series, same population and exclusions. Null when no fully green rounds."
+          },
+          "median_time_to_green_seconds_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The same median over the previous window. Null when no fully green rounds."
+          },
+          "jobs_available": {
+            "type": "boolean",
+            "description": "Whether the job-level source is synced (cost and queue figures exist)."
+          },
+          "default_branch": {
+            "type": "string",
+            "description": "'master' or 'main', picked by observed run volume in the window."
+          },
+          "run_count": {
+            "type": "integer",
+            "description": "Workflow runs started in the window, all branches and workflows."
+          },
+          "run_count_prev": {
+            "type": "integer",
+            "description": "Same count over the equal-length window immediately before date_from: the delta baseline."
+          },
+          "rerun_cycles": {
+            "type": "integer",
+            "description": "Runs in the window that were a 2nd+ attempt (attempt > 1)."
+          },
+          "rerun_cycles_prev": {
+            "type": "integer",
+            "description": "Re-run cycles over the previous window."
+          },
+          "median_open_to_merge_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median merged_at - created_at over PRs merged in the window, bots and drafts excluded. Coarse by design: draft and ready-for-review time are fused. Null when nothing merged."
+          },
+          "median_open_to_merge_seconds_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The same median over the previous window. Null when nothing merged."
+          },
+          "median_ready_to_merge_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median per-PR ready_to_merge_seconds (the true cycle time: merged_at minus the last observed ready-for-review transition) over PRs merged in the window, bots and drafts excluded. Null when the issue-events table isn't synced or no merged PR has an observed value; fall back to median_open_to_merge_seconds and label it open-to-merge."
+          },
+          "median_ready_to_merge_seconds_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The same median over the previous window. Null when not observed."
+          },
+          "billable_minutes_prev": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Billable minutes over the previous window; null when the job-level source isn't synced."
           },
           "merge_queue_billable_minutes": {
             "type": [
@@ -428613,30 +430982,6 @@
               "null"
             ],
             "description": "Skip-the-line entries over the previous window. Null when the Trunk source isn't synced."
-          },
-          "median_time_to_green_seconds": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "Median wall clock for a PR push round to settle fully green over the window: the window-level twin of time_to_green_series, same population and exclusions. Null when no fully green rounds."
-          },
-          "median_time_to_green_seconds_prev": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "The same median over the previous window. Null when no fully green rounds."
-          },
-          "jobs_available": {
-            "type": "boolean",
-            "description": "Whether the job-level source is synced (cost and queue figures exist)."
-          },
-          "default_branch": {
-            "type": "string",
-            "description": "'master' or 'main', picked by observed run volume in the window."
           },
           "cost_series_granularity": {
             "type": "string",
@@ -431690,6 +434035,19 @@
           "subject",
           "subject_name"
         ]
+      },
+      "ResourceReferenceTypeEnum": {
+        "enum": [
+          "insight",
+          "experiment",
+          "shared_metric",
+          "action",
+          "cohort",
+          "workflow",
+          "survey"
+        ],
+        "type": "string",
+        "description": "* `insight` - Insight\n* `experiment` - Experiment\n* `shared_metric` - Shared metric\n* `action` - Action\n* `cohort` - Cohort\n* `workflow` - Workflow\n* `survey` - Survey"
       },
       "RespondToSuggestion": {
         "type": "object",
@@ -445737,10 +448095,11 @@
           "free_credits_used",
           "no_ai_consent",
           "creator_lost_access",
-          "experiment_deleted"
+          "experiment_deleted",
+          "experiment_scope_invalid"
         ],
         "type": "string",
-        "description": "* `manual` - Turned off by a person\n* `free_credits_used` - Free credits used\n* `no_ai_consent` - No AI consent\n* `creator_lost_access` - Creator lost access\n* `experiment_deleted` - Experiment deleted"
+        "description": "* `manual` - Turned off by a person\n* `free_credits_used` - Free credits used\n* `no_ai_consent` - No AI consent\n* `creator_lost_access` - Creator lost access\n* `experiment_deleted` - Experiment deleted\n* `experiment_scope_invalid` - Invalid experiment scope"
       },
       "ScannerExperimentScope": {
         "type": "object",
@@ -446242,6 +448601,7 @@
           "no_ai_consent",
           "creator_lost_access",
           "experiment_deleted",
+          "experiment_scope_invalid",
           "credit_limit",
           "experiment_not_running",
           "filter_error",
@@ -451582,6 +453942,70 @@
           "dismissed"
         ]
       },
+      "SecretKind": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind to create a request with."
+          },
+          "title": {
+            "type": "string",
+            "description": "What the entry page asks for."
+          },
+          "help": {
+            "type": "string",
+            "description": "Markdown that tells the person where to find the secret."
+          }
+        },
+        "required": [
+          "help",
+          "kind",
+          "title"
+        ]
+      },
+      "SecretRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Secret request ID. Pass it to the endpoint that needs the secret once it's filled."
+          },
+          "kind": {
+            "type": "string",
+            "description": "The kind of secret."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SecretRequestStatusEnum"
+              }
+            ],
+            "description": "`pending` until someone enters the secret, then `filled`. `expired` once the link's time runs out.\n\n* `pending` - Waiting for the secret\n* `filled` - Filled\n* `expired` - Expired"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the link stops working."
+          }
+        },
+        "required": [
+          "expires_at",
+          "id",
+          "kind",
+          "status"
+        ]
+      },
+      "SecretRequestStatusEnum": {
+        "enum": [
+          "pending",
+          "filled",
+          "expired"
+        ],
+        "type": "string",
+        "description": "* `pending` - Waiting for the secret\n* `filled` - Filled\n* `expired` - Expired"
+      },
       "SectionFailure": {
         "type": "object",
         "properties": {
@@ -456660,7 +459084,7 @@
                 "$ref": "#/components/schemas/ForYouPanelEnum"
               }
             ],
-            "description": "The group the pick belongs to: `watching` is drawn from the user's watch history.\n\n* `watching` - Because of what you watch"
+            "description": "The group the pick belongs to: `watching` is drawn from the user's watch history, `work` from the filters they saved and the experiments they run. A recording is in one panel only.\n\n* `watching` - Because of what you watch\n* `work` - From your work"
           },
           "reason": {
             "allOf": [
@@ -456668,14 +459092,14 @@
                 "$ref": "#/components/schemas/ForYouReasonEnum"
               }
             ],
-            "description": "Why the recording was picked. `watched_person` and `watched_page` come from the user's own activity. `teammates_watched`, `frustrated` and `unwatched` are project-wide and only fill the panel when it is short.\n\n* `watched_person` - From a person you watched before\n* `watched_page` - Visits a page you often watch\n* `teammates_watched` - Watched by teammates\n* `frustrated` - Showed frustration\n* `unwatched` - Nobody has watched it yet"
+            "description": "Why the recording was picked. `watched_person` and `watched_page` come from the user's own activity. `saved_filter` matches the conditions of a filter the user saved, over the last 7 days whatever its date range. `your_experiment` saw the feature flag of a running experiment the user created. `teammates_watched`, `frustrated` and `unwatched` are project-wide and only fill the `watching` panel when it is short.\n\n* `watched_person` - From a person you watched before\n* `watched_page` - Visits a page you often watch\n* `saved_filter` - Matches a filter you saved\n* `your_experiment` - In an experiment you run\n* `teammates_watched` - Watched by teammates\n* `frustrated` - Showed frustration\n* `unwatched` - Nobody has watched it yet"
           },
           "detail": {
             "type": [
               "string",
               "null"
             ],
-            "description": "What the reason refers to, such as the page. Null when the reason has no subject."
+            "description": "What the reason refers to: the page, or the name of the saved filter or experiment. Null when the reason has no subject."
           }
         },
         "required": [
@@ -456740,6 +459164,66 @@
           "has_next",
           "results",
           "version"
+        ]
+      },
+      "SessionRecordingMatchCount": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many recordings match the query. Counting stops at 50. Null when the query could not be counted: it ran out of time or failed, or a filter applied after the cap removed every recording read while more remain. Null says nothing about whether the query matches."
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Whether more recordings may match than `count` reports. When true, `count` is a lower bound."
+          }
+        },
+        "required": [
+          "count",
+          "has_more"
+        ]
+      },
+      "SessionRecordingMatchCountsRequest": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "type": "array",
+            "items": {},
+            "description": "The `RecordingsQuery` objects to count, at most 8. Each takes the same filters as the recordings list, except `experiment_exposure`. Paging fields are ignored. They are counted in order, so put the cheapest first: the request stops counting when it runs out of time.",
+            "maxItems": 8,
+            "minItems": 1
+          },
+          "add_events_to_property_queries": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether event property filters also match the properties of any event in the session, as the recordings list does when it is sent the same parameter."
+          },
+          "filter_session_ids_by_date": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether a query's `session_ids` are limited to its date range. Off by default, as on the recordings list, so a listed session counts even when it falls outside the range."
+          }
+        },
+        "required": [
+          "queries"
+        ]
+      },
+      "SessionRecordingMatchCountsResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionRecordingMatchCount"
+            },
+            "description": "One entry per query, in the order the queries were sent."
+          }
+        },
+        "required": [
+          "results"
         ]
       },
       "SessionRecordingPlaylist": {
@@ -464784,7 +467268,7 @@
           "config": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Per-source settings as a JSON object. Keys read by the emission actionability gate on sources that define one (most data warehouse imports, and Conversations): `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. The emission actionability gate applies it when deciding which records become signals; rules apply from the next sync and nothing already emitted is retracted. `default_not_actionable` (boolean, default false) flips the gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. Other sources store these keys without reading them yet; future pipeline stages will consume the same steering text. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. The GitHub issue source (`source_product=github`, `source_type=issue`) also keeps a list of paused repositories, which this field never returns or accepts: read and change it with the GitHub repositories endpoints. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
+            "description": "Per-source settings as a JSON object. `steering` (string, max 2000 characters) holds the team's preferences about this source's records in plain language: what matters, what to skip, what's out of scope. An actionability gate applies it when deciding which records become signals; rules apply to new records only and nothing already emitted is retracted. Two kinds of source read it. Sources with a batch actionability gate (most data warehouse imports, and Conversations) apply it from the next sync. These sources that emit signals directly apply it to each new signal, by `source_product` (`source_type`): `analytics` (`alert_firing`, `anomaly_investigation`); `error_tracking` (`issue_created`, `issue_reopened`, `issue_spiking`); `health_checks` (`health_issue`). On these direct sources the gate runs only when steering text is set, so without it every signal is kept with no added model call. `default_not_actionable` (boolean, default false) flips the batch gate's default: instead of keeping every record the steering rules don't exclude, only records that clearly match the team's preferences are kept. The direct sources ignore this key. Other sources store these keys without reading them. Some sources read additional keys, for example `recording_filters` and `sample_rate` for session analysis. The Linear issue source (`source_product=linear`, `source_type=issue`) reads `linear_team_ids` (list of Linear team id strings, max 100): the warehouse still syncs the whole Linear workspace, but only issues from those teams become signals. Omit the key or pass an empty list to use every team. Get the ids from the Linear integration's teams endpoint. The GitHub issue source (`source_product=github`, `source_type=issue`) also keeps a list of paused repositories, which this field never returns or accepts: read and change it with the GitHub repositories endpoints. Sources listed by the filter catalogs endpoint read `hogql_filter`: send a string boolean expression over the fields that endpoint lists for the source, for example `project_name = 'Core' AND NOT has(label_names, 'internal')`. Records that fail it never reach AI processing. It reads back as an object with the `expression` and the `catalog_version` it is pinned to; sending that object back unchanged keeps it. Set it with `config_set`, remove it with `config_remove`, and check an expression first with the filter preview endpoint. `filter_status` reports how emission went with the saved filter. Sources not in the catalog reject this key. The error tracking sources (`source_product=error_tracking`) read `issue_filters`: an object with a `properties` list of event property filters, the same shape error tracking alert filters use. The filter sees the issue's own fields (`name`, `description`, `severity`, `assignee`) and the properties of one exception: the first one for a new issue, the reopening one, or an example for a spike. Only issues that match become signals. The server compiles the filter and ignores any bytecode sent with it. Save the same filter on all three error tracking rows with `config_set`, and remove it with `config_remove`. Filters apply to future signals only, and they decide which issues are eligible. They are not a spend cap. The product analytics source (`source_product=analytics`, `source_type=anomaly_investigation`) accepts `alert_scope`: `investigated_only` (default) turns only insight alerts that the investigation agent confirmed into signals, `all_firing_alerts` also includes alerts without the investigation agent, and `off` turns no alerts into signals. Alert checks, notifications, and investigations still run with `off`. It also accepts `alert_allow_patterns` and `alert_block_patterns` (lists of up to 20 regex patterns, max 200 characters each). A pattern matches when it finds a match anywhere in the alert name or the insight name, and matching is case sensitive unless the pattern uses the `(?i)` flag. When allow patterns are set, an alert must match one of them. An alert that matches a block pattern is dropped, also when it matches an allow pattern. Patterns use RE2 syntax, which has no lookaround and no backreferences. Both keys apply to either `all_firing_alerts` or `investigated_only`. Other sources reject these keys."
           },
           "config_set": {
             "type": "object",
@@ -469374,6 +471858,19 @@
             "description": "Name of an OAuth integration id field that lists the same accounts, for a source offering both a typed-in credential and a connected account. The form sends this instead of `credentialFields` when it holds a value, and the listing endpoint accepts it on the same allowlist.",
             "title": "Integrationfield"
           },
+          "itemLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Plural noun for what the picker lists, used in its search and status text, for example `databases`. Defaults to `accounts`.",
+            "title": "Itemlabel"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -471770,6 +474267,11 @@
             "description": "The provider's API key. For Customer.io, an App API key: leave it out to reuse the stored key. For Resend, a full access key. For Postmark, a server token or the account token. For SendGrid, a key with read access to the selected steps. For Mailgun, an account key that can read suppressions. For Mailchimp, a Marketing API key ending in its data center, such as -us21. For Loops, an API key. PostHog deletes a Resend, Postmark, SendGrid, Mailgun, Mailchimp or Loops key when the run ends, so send it every time. Only someone signed in to PostHog or a personal API key can send a key. OAuth and other delegated tokens, such as an agent or MCP client uses, get a 400 and can only reuse a stored Customer.io key.",
             "maxLength": 512
           },
+          "secret_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A filled secret request for this provider's key, in place of `api_key`. Only the person who created the request can use it, once. The import still needs the caller's own rights for each step."
+          },
           "settings": {
             "type": "object",
             "additionalProperties": {
@@ -473006,16 +475508,9 @@
             "description": "A link to the GitHub pull request or commit behind the fact. No other links are accepted.",
             "maxLength": 500
           },
-          "queryTool": {
-            "description": "The MCP query tool that can redraw `query`. The page redraws the query only when this is set.\n\n* `query-trends` - Trends\n* `query-funnel` - Funnel\n* `query-retention` - Retention\n* `query-stickiness` - Stickiness\n* `query-paths` - Paths\n* `query-lifecycle` - Lifecycle",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/StoryEvidenceQueryToolEnum"
-              },
-              {
-                "$ref": "#/components/schemas/NullEnum"
-              }
-            ]
+          "redrawable": {
+            "type": "boolean",
+            "description": "Whether the page can redraw `query` as an insight. The page redraws the query only when this is true."
           },
           "chart": {
             "oneOf": [
@@ -473089,18 +475584,6 @@
         ],
         "type": "string",
         "description": "* `line` - Line\n* `bar` - Bar"
-      },
-      "StoryEvidenceQueryToolEnum": {
-        "enum": [
-          "query-trends",
-          "query-funnel",
-          "query-retention",
-          "query-stickiness",
-          "query-paths",
-          "query-lifecycle"
-        ],
-        "type": "string",
-        "description": "* `query-trends` - Trends\n* `query-funnel` - Funnel\n* `query-retention` - Retention\n* `query-stickiness` - Stickiness\n* `query-paths` - Paths\n* `query-lifecycle` - Lifecycle"
       },
       "StoryEvidenceSeries": {
         "type": "object",
@@ -473584,6 +476067,33 @@
           "accepted",
           "outcome",
           "result_id"
+        ]
+      },
+      "SubmitSecretRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "The token from the link.",
+            "maxLength": 128
+          },
+          "kind": {
+            "type": "string",
+            "description": "The kind the page asked for, from the link.",
+            "maxLength": 64
+          },
+          "value": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "The secret.",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "kind",
+          "token",
+          "value"
         ]
       },
       "Subscription": {
@@ -490710,6 +493220,35 @@
         "title": "TraceHumanReviewScore",
         "type": "object"
       },
+      "TraceJsonPart": {
+        "properties": {
+          "kind": {
+            "const": "json",
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "description": "The text of the message parsed as JSON, given in place of a text part when the whole text is one JSON object or array and no number in it loses precision in a browser. JSON text inside it is parsed the same way.",
+            "oneOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "TraceJsonPart",
+        "type": "object"
+      },
       "TraceJsonSide": {
         "properties": {
           "kind": {
@@ -490959,6 +493498,7 @@
               "discriminator": {
                 "mapping": {
                   "attachment": "#/components/schemas/TraceAttachmentPart",
+                  "json": "#/components/schemas/TraceJsonPart",
                   "text": "#/components/schemas/TraceTextPart",
                   "thinking": "#/components/schemas/TraceThinkingPart",
                   "toolCall": "#/components/schemas/TraceToolCallPart"
@@ -490968,6 +493508,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/TraceTextPart"
+                },
+                {
+                  "$ref": "#/components/schemas/TraceJsonPart"
                 },
                 {
                   "$ref": "#/components/schemas/TraceThinkingPart"
@@ -519285,6 +521828,156 @@
           "workflow_name"
         ]
       },
+      "WorkflowDuration": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RepoRef"
+              }
+            ],
+            "description": "Repository where the workflow ran."
+          },
+          "ci_engine": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CIEngineEnum"
+              }
+            ],
+            "description": "CI engine that ran the workflow.\n\n* `github_actions` - GitHub Actions\n* `depot_ci` - Depot CI"
+          },
+          "workflow_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GitHub workflow ID when available. Otherwise grouped by name."
+          },
+          "workflow_name": {
+            "type": "string",
+            "description": "Most recent name in this context."
+          },
+          "context": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowHealthRunScopeEnum"
+              }
+            ],
+            "description": "Execution context determined by queue membership and trigger.\n\n* `all` - All\n* `default_branch` - Default Branch\n* `pull_request` - Pull Request\n* `merge_queue` - Merge Queue\n* `schedule` - Schedule\n* `other` - Other"
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Successful runs used for the current duration."
+          },
+          "previous_samples": {
+            "type": "integer",
+            "description": "Successful runs used for the previous duration."
+          },
+          "median_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median elapsed seconds from run start to final update."
+          },
+          "previous_median_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Median for the preceding equal window."
+          },
+          "change_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Current minus previous median. Null for incomparable samples."
+          },
+          "p95_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Nearest-rank 95th percentile with at least 20 samples."
+          },
+          "slowest_run_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Longest sampled run. Use with ci_engine."
+          },
+          "slowest_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Duration of the longest sampled run."
+          }
+        },
+        "required": [
+          "change_seconds",
+          "ci_engine",
+          "context",
+          "median_seconds",
+          "p95_seconds",
+          "previous_median_seconds",
+          "previous_samples",
+          "repo",
+          "samples",
+          "slowest_run_id",
+          "slowest_seconds",
+          "workflow_id",
+          "workflow_name"
+        ]
+      },
+      "WorkflowDurationReport": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDuration"
+            },
+            "description": "Durations by workflow and execution context."
+          },
+          "previous_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the preceding equal window."
+          },
+          "current_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the current window and exclusive end of the previous one."
+          },
+          "current_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Exclusive upper bound on run starts, capped at the last known sync."
+          },
+          "runs_synced_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Oldest run source sync time, or null if any sync time is unknown."
+          }
+        },
+        "required": [
+          "current_from",
+          "current_to",
+          "items",
+          "previous_from",
+          "runs_synced_at"
+        ]
+      },
       "WorkflowEmailDetail": {
         "type": "object",
         "properties": {
@@ -519786,6 +522479,18 @@
           "successful_run_count",
           "workflow_name"
         ]
+      },
+      "WorkflowHealthRunScopeEnum": {
+        "enum": [
+          "all",
+          "default_branch",
+          "pull_request",
+          "merge_queue",
+          "schedule",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `all` - All\n* `default_branch` - Default Branch\n* `pull_request` - Pull Request\n* `merge_queue` - Merge Queue\n* `schedule` - Schedule\n* `other` - Other"
       },
       "WorkflowImportNote": {
         "type": "object",
@@ -521375,6 +524080,14 @@
           "subject_name"
         ]
       },
+      "WorkloadGrantEnum": {
+        "enum": [
+          "token_exchange",
+          "authorization_grant"
+        ],
+        "type": "string",
+        "description": "* `token_exchange` - Token exchange\n* `authorization_grant` - Workload Authorization Grant"
+      },
       "WorkloadJobSettings": {
         "type": "object",
         "properties": {
@@ -521386,12 +524099,17 @@
             "type": "integer",
             "description": "The project a job's token works in."
           },
+          "aud_tenant": {
+            "type": "string",
+            "description": "The aud_tenant an authorization grant names this project with: the project's URL."
+          },
           "host_in_posthog_json": {
             "type": "boolean",
             "description": "Whether hog reads the host from posthog.json. It does only for PostHog Cloud, so other hosts need HOG_HOST."
           }
         },
         "required": [
+          "aud_tenant",
           "host",
           "host_in_posthog_json",
           "project_id"
@@ -521406,7 +524124,7 @@
                 "$ref": "#/components/schemas/WorkloadProviderKeyEnum"
               }
             ],
-            "description": "Stable identifier of the provider.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
+            "description": "Stable identifier of the provider.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `claude_managed_agents` - Claude Managed Agents\n* `custom_oidc` - Custom OIDC issuer"
           },
           "name": {
             "type": "string",
@@ -521501,7 +524219,19 @@
           "setup_snippet": {
             "type": "string",
             "readOnly": true,
-            "description": "The CI config a job needs to get a token for PostHog, empty when the provider has none."
+            "description": "What to configure on the provider's side: for a token exchange the CI config a job needs, for an authorization grant the credential request. Empty when the provider has none."
+          },
+          "grant": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkloadGrantEnum"
+              }
+            ],
+            "description": "How the workload gets a token: token_exchange for a CI job running hog, authorization_grant for an agent platform that sends a Workload Authorization Grant to the token endpoint.\n\n* `token_exchange` - Token exchange\n* `authorization_grant` - Workload Authorization Grant"
+          },
+          "subject_name_is_subject": {
+            "type": "boolean",
+            "description": "Whether the token carries no readable name, so a policy sets only the subject."
           },
           "free_condition_claims": {
             "type": "boolean",
@@ -521524,6 +524254,7 @@
           "default_presets",
           "docs_url",
           "free_condition_claims",
+          "grant",
           "issuer",
           "key",
           "max_token_lifetime_seconds",
@@ -521533,7 +524264,8 @@
           "setup_snippet",
           "subject_claim",
           "subject_lookup_conditions",
-          "subject_name_claim"
+          "subject_name_claim",
+          "subject_name_is_subject"
         ]
       },
       "WorkloadProviderKeyEnum": {
@@ -521541,10 +524273,11 @@
           "github_actions",
           "gitlab",
           "depot_ci",
+          "claude_managed_agents",
           "custom_oidc"
         ],
         "type": "string",
-        "description": "* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
+        "description": "* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `claude_managed_agents` - Claude Managed Agents\n* `custom_oidc` - Custom OIDC issuer"
       },
       "WorkloadProvidersResponse": {
         "type": "object",
@@ -521642,11 +524375,11 @@
                 "$ref": "#/components/schemas/WorkloadProviderKeyEnum"
               }
             ],
-            "description": "The workload provider. Set custom_oidc to trust your own OIDC issuer. Otherwise PostHog sets it from the issuer. It can't change once the policy exists.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
+            "description": "The workload provider. Set custom_oidc to trust your own OIDC issuer. Otherwise PostHog sets it from the issuer. It can't change once the policy exists.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `claude_managed_agents` - Claude Managed Agents\n* `custom_oidc` - Custom OIDC issuer"
           },
           "subject_name": {
             "type": "string",
-            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required except for custom_oidc, where PostHog copies the subject.",
+            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required unless the provider's subject_name_is_subject is true, in which case PostHog copies the subject.",
             "maxLength": 255
           },
           "subject": {
@@ -521758,7 +524491,7 @@
               }
             ],
             "readOnly": true,
-            "description": "The key of the workload provider the issuer belongs to. PostHog sets it from the issuer.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `custom_oidc` - Custom OIDC issuer"
+            "description": "The key of the workload provider the issuer belongs to. PostHog sets it from the issuer.\n\n* `github_actions` - GitHub Actions\n* `gitlab` - GitLab\n* `depot_ci` - Depot CI\n* `claude_managed_agents` - Claude Managed Agents\n* `custom_oidc` - Custom OIDC issuer"
           },
           "provider_name": {
             "type": [
@@ -521770,7 +524503,7 @@
           },
           "subject_name": {
             "type": "string",
-            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly.",
+            "description": "The workload's human-readable name, from the provider's subject name claim, for example a repository's full name. Matched exactly. Required unless the provider's subject_name_is_subject is true, in which case PostHog copies the subject.",
             "maxLength": 255
           },
           "subject": {
@@ -521927,8 +524660,7 @@
           "risky_scopes",
           "scopes",
           "status",
-          "subject",
-          "subject_name"
+          "subject"
         ]
       },
       "WorkloadTrustPolicyRequestStatusEnum": {
@@ -532292,6 +535024,9 @@
       "name": "sdk_health"
     },
     {
+      "name": "secret_requests"
+    },
+    {
       "name": "service_accounts"
     },
     {
@@ -532666,6 +535401,7 @@
         "scheduled_changes",
         "schema_property_groups",
         "sdk_health",
+        "secret_requests",
         "service_accounts",
         "session_recording_playlists",
         "session_recordings",
