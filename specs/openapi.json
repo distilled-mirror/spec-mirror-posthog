@@ -16219,12 +16219,13 @@
                 "ReviewProjectSettings",
                 "ReviewInstallationClaim",
                 "RecommendationResolution",
-                "AutoresearchProjectSettings"
+                "AutoresearchProjectSettings",
+                "SharedArtifact"
               ],
               "type": "string",
               "minLength": 1
             },
-            "description": "Filter by a single activity scope, e.g. \"FeatureFlag\", \"Insight\", \"Dashboard\", \"Experiment\".\n\n* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `ErrorTrackingAssignmentRule` - ErrorTrackingAssignmentRule\n* `ErrorTrackingGroupingRule` - ErrorTrackingGroupingRule\n* `ErrorTrackingSuppressionRule` - ErrorTrackingSuppressionRule\n* `ErrorTrackingBypassRule` - ErrorTrackingBypassRule\n* `ErrorTrackingSeverityRule` - ErrorTrackingSeverityRule\n* `ErrorTrackingAlert` - ErrorTrackingAlert\n* `ErrorTrackingSettings` - ErrorTrackingSettings\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalSourceSpendLimit` - SignalSourceSpendLimit\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings"
+            "description": "Filter by a single activity scope, e.g. \"FeatureFlag\", \"Insight\", \"Dashboard\", \"Experiment\".\n\n* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `ErrorTrackingAssignmentRule` - ErrorTrackingAssignmentRule\n* `ErrorTrackingGroupingRule` - ErrorTrackingGroupingRule\n* `ErrorTrackingSuppressionRule` - ErrorTrackingSuppressionRule\n* `ErrorTrackingBypassRule` - ErrorTrackingBypassRule\n* `ErrorTrackingSeverityRule` - ErrorTrackingSeverityRule\n* `ErrorTrackingAlert` - ErrorTrackingAlert\n* `ErrorTrackingSettings` - ErrorTrackingSettings\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalSourceSpendLimit` - SignalSourceSpendLimit\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings\n* `SharedArtifact` - SharedArtifact"
           },
           {
             "in": "query",
@@ -16353,10 +16354,11 @@
                   "ReviewProjectSettings",
                   "ReviewInstallationClaim",
                   "RecommendationResolution",
-                  "AutoresearchProjectSettings"
+                  "AutoresearchProjectSettings",
+                  "SharedArtifact"
                 ],
                 "type": "string",
-                "description": "* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `ErrorTrackingAssignmentRule` - ErrorTrackingAssignmentRule\n* `ErrorTrackingGroupingRule` - ErrorTrackingGroupingRule\n* `ErrorTrackingSuppressionRule` - ErrorTrackingSuppressionRule\n* `ErrorTrackingBypassRule` - ErrorTrackingBypassRule\n* `ErrorTrackingSeverityRule` - ErrorTrackingSeverityRule\n* `ErrorTrackingAlert` - ErrorTrackingAlert\n* `ErrorTrackingSettings` - ErrorTrackingSettings\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalSourceSpendLimit` - SignalSourceSpendLimit\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings"
+                "description": "* `Cohort` - Cohort\n* `CrossProjectDashboard` - CrossProjectDashboard\n* `DevGatewayToken` - DevGatewayToken\n* `FeatureFlag` - FeatureFlag\n* `Person` - Person\n* `Group` - Group\n* `Insight` - Insight\n* `Plugin` - Plugin\n* `PluginConfig` - PluginConfig\n* `HogFunction` - HogFunction\n* `HogFlow` - HogFlow\n* `DataManagement` - DataManagement\n* `EventDefinition` - EventDefinition\n* `PropertyDefinition` - PropertyDefinition\n* `Notebook` - Notebook\n* `GeneratedWidget` - GeneratedWidget\n* `Canvas` - Canvas\n* `Endpoint` - Endpoint\n* `EndpointVersion` - EndpointVersion\n* `Dashboard` - Dashboard\n* `Replay` - Replay\n* `Experiment` - Experiment\n* `ExperimentHoldout` - ExperimentHoldout\n* `ExperimentSavedMetric` - ExperimentSavedMetric\n* `Survey` - Survey\n* `EarlyAccessFeature` - EarlyAccessFeature\n* `SessionRecordingPlaylist` - SessionRecordingPlaylist\n* `ReplayScanner` - ReplayScanner\n* `ReplayObservation` - ReplayObservation\n* `VisionAlertConfiguration` - VisionAlertConfiguration\n* `Comment` - Comment\n* `Team` - Team\n* `Project` - Project\n* `ErrorTrackingIssue` - ErrorTrackingIssue\n* `ErrorTrackingAssignmentRule` - ErrorTrackingAssignmentRule\n* `ErrorTrackingGroupingRule` - ErrorTrackingGroupingRule\n* `ErrorTrackingSuppressionRule` - ErrorTrackingSuppressionRule\n* `ErrorTrackingBypassRule` - ErrorTrackingBypassRule\n* `ErrorTrackingSeverityRule` - ErrorTrackingSeverityRule\n* `ErrorTrackingAlert` - ErrorTrackingAlert\n* `ErrorTrackingSettings` - ErrorTrackingSettings\n* `DataWarehouseExpression` - DataWarehouseExpression\n* `DataWarehouseSavedQuery` - DataWarehouseSavedQuery\n* `LegalDocument` - LegalDocument\n* `Organization` - Organization\n* `OrganizationDomain` - OrganizationDomain\n* `OrganizationIPRestrictions` - OrganizationIPRestrictions\n* `IdentityProviderConfig` - IdentityProviderConfig\n* `OrganizationMembership` - OrganizationMembership\n* `Role` - Role\n* `UserGroup` - UserGroup\n* `BatchExport` - BatchExport\n* `BatchImport` - BatchImport\n* `ExportedAsset` - ExportedAsset\n* `Integration` - Integration\n* `Annotation` - Annotation\n* `Tag` - Tag\n* `TaggedItem` - TaggedItem\n* `Subscription` - Subscription\n* `PersonalAPIKey` - PersonalAPIKey\n* `ProjectSecretAPIKey` - ProjectSecretAPIKey\n* `OAuthApplication` - OAuthApplication\n* `WorkloadTrustPolicy` - WorkloadTrustPolicy\n* `WorkloadTrustPolicyRequest` - WorkloadTrustPolicyRequest\n* `User` - User\n* `Action` - Action\n* `AccountView` - AccountView\n* `AlertConfiguration` - AlertConfiguration\n* `Threshold` - Threshold\n* `AlertSubscription` - AlertSubscription\n* `ExternalDataSource` - ExternalDataSource\n* `ExternalDataSchema` - ExternalDataSchema\n* `Evaluation` - Evaluation\n* `EvaluationDirectory` - EvaluationDirectory\n* `LLMPrompt` - LLMPrompt\n* `LLMPromptLabel` - LLMPromptLabel\n* `LLMSkill` - LLMSkill\n* `LLMTrace` - LLMTrace\n* `TraceReview` - TraceReview\n* `ScoreDefinition` - ScoreDefinition\n* `AIGatewayCredit` - AIGatewayCredit\n* `WebAnalyticsFilterPreset` - WebAnalyticsFilterPreset\n* `CustomerProfileConfig` - CustomerProfileConfig\n* `Log` - Log\n* `LogsAlertConfiguration` - LogsAlertConfiguration\n* `PlatformAlertConfiguration` - PlatformAlertConfiguration\n* `LogsExclusionRule` - LogsExclusionRule\n* `LogsRetentionRule` - LogsRetentionRule\n* `TracesRetentionRule` - TracesRetentionRule\n* `DashboardWidget` - DashboardWidget\n* `ProductTour` - ProductTour\n* `Ticket` - Ticket\n* `TicketMacro` - TicketMacro\n* `KnowledgeSource` - KnowledgeSource\n* `KnowledgeLibrary` - KnowledgeLibrary\n* `InstanceSetting` - InstanceSetting\n* `SignalReport` - SignalReport\n* `SignalScoutConfig` - SignalScoutConfig\n* `SignalSourceConfig` - SignalSourceConfig\n* `SignalSourceSpendLimit` - SignalSourceSpendLimit\n* `SignalTeamConfig` - SignalTeamConfig\n* `StreamlitApp` - StreamlitApp\n* `Metric` - Metric\n* `TableCertification` - TableCertification\n* `DataQualityCheck` - DataQualityCheck\n* `DataQualityCheckSchedule` - DataQualityCheckSchedule\n* `WarehouseSuggestion` - WarehouseSuggestion\n* `AccessControl` - AccessControl\n* `DataWarehouseTable` - DataWarehouseTable\n* `DataWarehouseJoin` - DataWarehouseJoin\n* `Billing` - Billing\n* `Loop` - Loop\n* `SandboxEnvironment` - SandboxEnvironment\n* `SandboxCustomImage` - SandboxCustomImage\n* `StamphogRepoConfig` - StamphogRepoConfig\n* `StamphogProjectSettings` - StamphogProjectSettings\n* `ReviewRepository` - ReviewRepository\n* `ReviewProjectSettings` - ReviewProjectSettings\n* `ReviewInstallationClaim` - ReviewInstallationClaim\n* `RecommendationResolution` - RecommendationResolution\n* `AutoresearchProjectSettings` - AutoresearchProjectSettings\n* `SharedArtifact` - SharedArtifact"
               }
             },
             "description": "Filter by multiple activity scopes, comma-separated. Values must be valid ActivityScope enum values. E.g. \"FeatureFlag,Insight\"."
@@ -138011,6 +138013,290 @@
         "x-product": []
       }
     },
+    "/api/projects/{project_id}/shared_artifacts/": {
+      "get": {
+        "operationId": "shared_artifacts_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer",
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "The initial index from which to return the results.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "shared_artifacts"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "shared_artifact:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedArtifactOutputList"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "shared_artifacts"
+        ]
+      },
+      "post": {
+        "operationId": "shared_artifacts_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "shared_artifacts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "shared_artifact:write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "shared_artifacts"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/shared_artifacts/{id}/": {
+      "get": {
+        "operationId": "shared_artifacts_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "shared_artifacts"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "shared_artifact:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtifactOutput"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "shared_artifacts"
+        ]
+      },
+      "delete": {
+        "operationId": "shared_artifacts_destroy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "shared_artifacts"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "shared_artifact:write"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "x-product": [
+          "shared_artifacts"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/shared_artifacts/{id}/content/": {
+      "post": {
+        "operationId": "shared_artifacts_content_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "shared_artifacts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "shared_artifact:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replaced"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "shared_artifacts"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/shared_artifacts/{id}/share/": {
+      "post": {
+        "operationId": "shared_artifacts_share_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "shared_artifacts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudienceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "shared_artifact:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "shared_artifacts"
+        ]
+      }
+    },
     "/api/projects/{project_id}/signals/activity_summary/": {
       "get": {
         "operationId": "signals_activity_summary_list",
@@ -140621,7 +140907,7 @@
     "/api/projects/{project_id}/signals/reports/{id}/plan_steps/": {
       "post": {
         "operationId": "signals_reports_plan_steps_create",
-        "description": "Link an existing report to this report as a plan step, with `part_of`. A report becomes a plan when it gets its first step. The step goes last in plan order. When the step is already resolved or archived and every other step is too, the plan closes the same way a plan closes when its last step does.",
+        "description": "Link an existing report to this report as a plan step, with `part_of`. A report becomes a plan when it has two live steps, so until the second step is added `plan` is null and the first step shows only in `relationships`. The step goes last in plan order. When the step is already resolved or archived and every other step is too, the plan closes the same way a plan closes when its last step does.",
         "summary": "Add a step to this plan",
         "parameters": [
           {
@@ -178643,7 +178929,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataWarehouseSavedQuery"
+                  "$ref": "#/components/schemas/SavedQueryRunHistory"
                 }
               }
             },
@@ -194022,7 +194308,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "The object's resource type, for example `dashboard`.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "The object's resource type, for example `dashboard`.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `shared_artifact` - shared_artifact\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "resource_id": {
             "type": "string",
@@ -194061,7 +194347,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "A resource type that supports rules on single objects.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "A resource type that supports rules on single objects.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `shared_artifact` - shared_artifact\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "available_access_levels": {
             "type": "array",
@@ -207815,6 +208101,70 @@
           "paths"
         ]
       },
+      "ArtifactOutput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Artifact UUID."
+          },
+          "title": {
+            "type": "string",
+            "description": "Untrusted artifact title."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Access ends at this timestamp."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Publication timestamp."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Sign-in required. The URL grants no access."
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "True once the publisher approved an audience in a browser."
+          },
+          "pending_approval": {
+            "type": "boolean",
+            "description": "True while a request waits for the publisher's approval. Only the publisher sees this as true."
+          },
+          "check_status": {
+            "description": "The check for text a reader can't see in this content. It runs after the upload, so it starts as `pending`. Only `done` with a `hidden_text_count` of 0 means the check found nothing. `incomplete` means the page has more text than the check reads, so part of it went unchecked. `failed` means the check couldn't run. In both cases the user reviews the page by eye.\n\n* `pending` - Check pending\n* `done` - Check done\n* `incomplete` - Check incomplete\n* `failed` - Check failed",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CheckStateEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "hidden_text_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many findings the check made: text a reader can't see on the page, text inside the artifact's scripts, and values that look like personal data or secrets. It counts every finding, including any past the 50 of each kind the approval page lists. Null while the check is pending or failed, and for anyone but the publisher."
+          }
+        },
+        "required": [
+          "created_at",
+          "expires_at",
+          "id",
+          "pending_approval",
+          "shared",
+          "title",
+          "url"
+        ]
+      },
       "ArtifactPath": {
         "type": "object",
         "description": "Input for fetching or deleting one bundle file by path.",
@@ -208344,6 +208694,54 @@
         ],
         "type": "string",
         "description": "* `members` - members\n* `agents` - agents"
+      },
+      "AudienceInput": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Exact deployment region of the recipients, for example US or EU.",
+            "maxLength": 16
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Active member user UUIDs from this organization's member directory.",
+            "maxItems": 100
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Role UUIDs from this organization. Membership is checked on every view.",
+            "maxItems": 100
+          },
+          "everyone_in": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only set to the source organization UUID to include every current member."
+          },
+          "external_users": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Preapproved regional user UUIDs supplied directly by external recipients.",
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "region"
+        ]
       },
       "AudienceSuggestion": {
         "type": "object",
@@ -229273,6 +229671,16 @@
           "name"
         ]
       },
+      "CheckStateEnum": {
+        "enum": [
+          "pending",
+          "done",
+          "incomplete",
+          "failed"
+        ],
+        "type": "string",
+        "description": "* `pending` - Check pending\n* `done` - Check done\n* `incomplete` - Check incomplete\n* `failed` - Check failed"
+      },
       "CheckThresholdBounds": {
         "additionalProperties": false,
         "properties": {
@@ -236066,6 +236474,19 @@
         ],
         "type": "string",
         "description": "* `+1` - +1\n* `-1` - -1\n* `laugh` - laugh\n* `hooray` - hooray\n* `confused` - confused\n* `heart` - heart\n* `rocket` - rocket\n* `eyes` - eyes"
+      },
+      "ContentInput": {
+        "type": "object",
+        "properties": {
+          "zip_base64": {
+            "type": "string",
+            "description": "Base64 ZIP up to 5 MiB with a root index.html and the CSS, JavaScript, image, font, audio and video files it uses. Any HTML, CSS and JavaScript works. Assets must be in the ZIP: the upload packages them into one page, and rejects URLs of other sites in src, href and CSS url(), and @import. Scripts can't make network requests, except window.posthog.capture(event, properties) for analytics. A rejection names what to change.",
+            "maxLength": 6990508
+          }
+        },
+        "required": [
+          "zip_base64"
+        ]
       },
       "ContentTypeEnum": {
         "enum": [
@@ -246126,6 +246547,18 @@
             "readOnly": true,
             "description": "Why this run rebuilt the whole table instead of updating only new rows, for example first run, definition changed, or table missing. Null when the run was incremental."
           },
+          "window_progress": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MaterializationWindowProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "readOnly": true,
+            "description": "Latest attempt's window progress, if this run uses windows."
+          },
           "trigger": {
             "description": "What started this run: scheduled for a run from the model's refresh schedule, manual for a run a person started. Null when neither applies, for example a run another product started.",
             "readOnly": true,
@@ -246250,6 +246683,7 @@
           "trigger",
           "updated_at",
           "usage_updated_at",
+          "window_progress",
           "workflow_id",
           "workflow_run_id"
         ]
@@ -347492,6 +347926,49 @@
         ],
         "title": "MaterializationType"
       },
+      "MaterializationWindowProgress": {
+        "type": "object",
+        "properties": {
+          "dividers": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Boundaries between completed windows as fractions of the planned range, at least 1% apart."
+          },
+          "start_fraction": {
+            "type": "number",
+            "format": "double",
+            "description": "Latest window start as a fraction of the planned key range."
+          },
+          "end_fraction": {
+            "type": "number",
+            "format": "double",
+            "description": "Latest window end as a fraction of the planned key range."
+          },
+          "completed": {
+            "type": "integer",
+            "description": "Windows finished this attempt, excluding retries and gap probes."
+          },
+          "final": {
+            "type": "boolean",
+            "description": "Whether the latest window has no upper bound."
+          },
+          "finished": {
+            "type": "boolean",
+            "description": "Whether the latest window finished. Check job status separately."
+          }
+        },
+        "required": [
+          "completed",
+          "dividers",
+          "end_fraction",
+          "final",
+          "finished",
+          "start_fraction"
+        ]
+      },
       "MaterializeFeaturesRequest": {
         "type": "object",
         "description": "Input for materializing the labeled training feature matrix into the run's sandbox.",
@@ -362424,6 +362901,41 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApprovalPolicy"
+            }
+          }
+        }
+      },
+      "PaginatedArtifactOutputList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?offset=400&limit=100"
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?offset=200&limit=100"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactOutput"
             }
           }
         }
@@ -397493,7 +398005,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `shared_artifact` - shared_artifact\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "source_resource_id": {
             "type": [
@@ -400955,6 +401467,72 @@
         ],
         "type": "string",
         "description": "* `published` - published\n* `deprecated` - deprecated"
+      },
+      "PublishInput": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Exact deployment region of the recipients, for example US or EU.",
+            "maxLength": 16
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Active member user UUIDs from this organization's member directory.",
+            "maxItems": 100
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Role UUIDs from this organization. Membership is checked on every view.",
+            "maxItems": 100
+          },
+          "everyone_in": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Only set to the source organization UUID to include every current member."
+          },
+          "external_users": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Preapproved regional user UUIDs supplied directly by external recipients.",
+            "maxItems": 100
+          },
+          "title": {
+            "type": "string",
+            "description": "Title visible to authorized readers.",
+            "maxLength": 160
+          },
+          "zip_base64": {
+            "type": "string",
+            "description": "Base64 ZIP up to 5 MiB with a root index.html and the CSS, JavaScript, image, font, audio and video files it uses. Any HTML, CSS and JavaScript works. Assets must be in the ZIP: the upload packages them into one page, and rejects URLs of other sites in src, href and CSS url(), and @import. Scripts can't make network requests, except window.posthog.capture(event, properties) for analytics. A rejection names what to change.",
+            "maxLength": 6990508
+          },
+          "expires_at": {
+            "type": "string",
+            "description": "Future ISO 8601 timestamp with UTC offset, within 90 days.",
+            "maxLength": 48
+          }
+        },
+        "required": [
+          "expires_at",
+          "region",
+          "title",
+          "zip_base64"
+        ]
       },
       "PullRequest": {
         "type": "object",
@@ -428925,6 +429503,80 @@
           "name"
         ]
       },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Artifact UUID."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Authenticated viewer URL."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Access ends at this timestamp."
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Member user UUIDs in the audience this request set or proposed."
+          },
+          "external_users": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "External user UUIDs in the audience this request set or proposed."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Role UUIDs in the audience this request set or proposed."
+          },
+          "everyone_in": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Organization UUID if this audience is every member, otherwise null."
+          },
+          "pending_approval": {
+            "type": "boolean",
+            "description": "True for a request made with a key or token. Nothing is shared until the publisher opens the URL in a signed-in browser and approves this audience."
+          },
+          "check_status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckStateEnum"
+              }
+            ],
+            "description": "The check for text a reader can't see in this content. It runs after the upload, so it starts as `pending`. Only `done` with a `hidden_text_count` of 0 means the check found nothing. `incomplete` means the page has more text than the check reads, so part of it went unchecked. `failed` means the check couldn't run. In both cases the user reviews the page by eye.\n\n* `pending` - Check pending\n* `done` - Check done\n* `incomplete` - Check incomplete\n* `failed` - Check failed"
+          }
+        },
+        "required": [
+          "everyone_in",
+          "expires_at",
+          "external_users",
+          "id",
+          "pending_approval",
+          "roles",
+          "url",
+          "users"
+        ]
+      },
       "RecentActionEntry": {
         "type": "object",
         "description": "One row in `inventory.recent_actions.recent`.",
@@ -432785,6 +433437,39 @@
           "rail_display"
         ]
       },
+      "Replaced": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Artifact UUID."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Authenticated viewer URL. It does not change when the content is replaced."
+          },
+          "pending_approval": {
+            "type": "boolean",
+            "description": "True when the artifact is already shared and a key or token sent the content. Recipients keep the approved version until the publisher opens the URL in a signed-in browser and approves the new one."
+          },
+          "check_status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckStateEnum"
+              }
+            ],
+            "description": "The check for text a reader can't see in this content. It runs after the upload, so it starts as `pending`. Only `done` with a `hidden_text_count` of 0 means the check found nothing. `incomplete` means the page has more text than the check reads, so part of it went unchecked. `failed` means the check couldn't run. In both cases the user reviews the page by eye.\n\n* `pending` - Check pending\n* `done` - Check done\n* `incomplete` - Check incomplete\n* `failed` - Check failed"
+          }
+        },
+        "required": [
+          "check_status",
+          "id",
+          "pending_approval",
+          "url"
+        ]
+      },
       "ReplayObservation": {
         "type": "object",
         "properties": {
@@ -434878,7 +435563,7 @@
                 "$ref": "#/components/schemas/LinkStripKindEnum"
               }
             ],
-            "description": "The link the inbox row shows. `part_of`: this report is a step of `plan`. `plan`: this report is the plan, and `plan` lists its steps. Other values name an outgoing link to `report`. The order of preference is plan, `recurrence_of`, `duplicate_of`, `depends_on`, `follow_up_of`.\n\n* `part_of` - Part of\n* `plan` - Plan\n* `recurrence_of` - Recurrence of\n* `duplicate_of` - Duplicate of\n* `depends_on` - Depends on\n* `follow_up_of` - Follow-up of"
+            "description": "The link the inbox row shows. `part_of` with `plan`: this report is a step of `plan`. `plan`: this report is the plan, and `plan` lists its steps. Other values, and `part_of` to a report with one linked step, name an outgoing link to `report`. A report is a plan when two or more live reports are `part_of` it. The order of preference is plan, `part_of` a plan, `recurrence_of`, `duplicate_of`, `part_of`, `depends_on`, `follow_up_of`.\n\n* `part_of` - Part of\n* `plan` - Plan\n* `recurrence_of` - Recurrence of\n* `duplicate_of` - Duplicate of\n* `depends_on` - Depends on\n* `follow_up_of` - Follow-up of"
           },
           "report": {
             "oneOf": [
@@ -434889,7 +435574,7 @@
                 "type": "null"
               }
             ],
-            "description": "The report the link points at. For `part_of` this is the plan. Null when `kind` is `plan`."
+            "description": "The report the link points at. For `part_of` a plan, this is the plan. Null when `kind` is `plan`."
           },
           "plan": {
             "oneOf": [
@@ -434900,7 +435585,7 @@
                 "type": "null"
               }
             ],
-            "description": "The plan, when `kind` is `part_of` or `plan`. Null otherwise."
+            "description": "The plan, when `kind` is `plan` or `part_of` a plan. Null otherwise, which includes a report with one linked step and that step."
           },
           "other_links": {
             "type": "array",
@@ -434927,7 +435612,7 @@
                 "$ref": "#/components/schemas/ReportLinkKindEnum"
               }
             ],
-            "description": "How this report relates to `report_id`. `depends_on` for work that cannot land until the other report's fix does, `part_of` for one piece of a larger report, `follow_up_of` for work the other report left behind, `duplicate_of` for the same problem filed twice, and `recurrence_of` for a problem a resolved report already covered.\n\n* `depends_on` - Depends on\n* `part_of` - Part of\n* `follow_up_of` - Follow-up of\n* `duplicate_of` - Duplicate of\n* `recurrence_of` - Recurrence of"
+            "description": "How this report relates to `report_id`. `depends_on` for work that cannot land until the other report's fix does, `part_of` for one of two or more pieces that a larger report splits into (a report is a plan only once two reports are `part_of` it, so for one carved-off piece use `follow_up_of` or `depends_on`), `follow_up_of` for work the other report left behind, `duplicate_of` for the same problem filed twice, and `recurrence_of` for a problem a resolved report already covered.\n\n* `depends_on` - Depends on\n* `part_of` - Part of\n* `follow_up_of` - Follow-up of\n* `duplicate_of` - Duplicate of\n* `recurrence_of` - Recurrence of"
           },
           "report_id": {
             "type": "string",
@@ -435970,7 +436655,7 @@
               "integer",
               "null"
             ],
-            "description": "For `part_of` only: the step's position in its plan, counted from 1 among the plan's live steps in the order `plan.steps` uses. Outgoing, it is this report's position in the other report's plan. Incoming, it is the other report's position in this plan. Null for other kinds."
+            "description": "For `part_of` only: the step's position in its plan, counted from 1 among the plan's live steps in the order `plan.steps` uses. Outgoing, it is this report's position in the other report's plan. Incoming, it is the other report's position in this plan. Null for other kinds, and when the report the link names has one live step, because that report is not a plan."
           },
           "reason": {
             "type": [
@@ -436056,7 +436741,7 @@
               "integer",
               "null"
             ],
-            "description": "For `part_of` only: the step's position in its plan, counted from 1 among the plan's live steps in the order `plan.steps` uses. Outgoing, it is this report's position in the other report's plan. Incoming, it is the other report's position in this plan. Null for other kinds."
+            "description": "For `part_of` only: the step's position in its plan, counted from 1 among the plan's live steps in the order `plan.steps` uses. Outgoing, it is this report's position in the other report's plan. Incoming, it is the other report's position in this plan. Null for other kinds, and when the report the link names has one live step, because that report is not a plan."
           }
         },
         "required": [
@@ -437192,7 +437877,7 @@
                 "$ref": "#/components/schemas/ScopeObjectEnum"
               }
             ],
-            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+            "description": "The resource the deciding rule belongs to.\n\n* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `shared_artifact` - shared_artifact\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
           },
           "source_resource_id": {
             "type": [
@@ -451794,6 +452479,55 @@
           }
         }
       },
+      "SavedQueryRunHistory": {
+        "type": "object",
+        "properties": {
+          "run_history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedQueryRunHistoryEntry"
+            },
+            "description": "Up to five runs, newest first."
+          }
+        },
+        "required": [
+          "run_history"
+        ]
+      },
+      "SavedQueryRunHistoryEntry": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataModelingJobStatusEnum"
+              }
+            ],
+            "description": "Run status.\n\n* `Cancelled` - Cancelled\n* `Completed` - Completed\n* `Failed` - Failed\n* `Running` - Running\n* `Skipped` - Skipped"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the run started."
+          },
+          "window_progress": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MaterializationWindowProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Window progress when available."
+          }
+        },
+        "required": [
+          "status",
+          "timestamp",
+          "window_progress"
+        ]
+      },
       "SavedQueryRunResponse": {
         "type": "object",
         "properties": {
@@ -453184,6 +453918,7 @@
           "revenue_analytics",
           "session_recording",
           "session_recording_playlist",
+          "shared_artifact",
           "sharing_configuration",
           "signal_scout",
           "signal_usage",
@@ -453215,7 +453950,7 @@
           "workload_trust_policy_request"
         ],
         "type": "string",
-        "description": "* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
+        "description": "* `action` - action\n* `access_control` - access_control\n* `account` - account\n* `account_note` - account_note\n* `activity_log` - activity_log\n* `alert` - alert\n* `annotation` - annotation\n* `approvals` - approvals\n* `autoresearch` - autoresearch\n* `batch_export` - batch_export\n* `batch_import` - batch_import\n* `batch_import_support` - batch_import_support\n* `billing` - billing\n* `board` - board\n* `business_knowledge` - business_knowledge\n* `canvas` - canvas\n* `code_review` - code_review\n* `code_review_approval` - code_review_approval\n* `cohort` - cohort\n* `comment` - comment\n* `conversation` - conversation\n* `cross_project_dashboard` - cross_project_dashboard\n* `customer_analytics` - customer_analytics\n* `customer_task` - customer_task\n* `customer_journey` - customer_journey\n* `customer_profile_config` - customer_profile_config\n* `data_catalog` - data_catalog\n* `data_catalog_approval` - data_catalog_approval\n* `data_deletion` - data_deletion\n* `dashboard` - dashboard\n* `event_filter` - event_filter\n* `dashboard_template` - dashboard_template\n* `dataset` - dataset\n* `early_access_feature` - early_access_feature\n* `endpoint` - endpoint\n* `engineering_analytics` - engineering_analytics\n* `error_tracking` - error_tracking\n* `evaluation` - evaluation\n* `element` - element\n* `event_definition` - event_definition\n* `experiment` - experiment\n* `experiment_holdout` - experiment_holdout\n* `experiment_saved_metric` - experiment_saved_metric\n* `export` - export\n* `external_data_schema` - external_data_schema\n* `external_data_source` - external_data_source\n* `feature_flag` - feature_flag\n* `feature_request` - feature_request\n* `file_system` - file_system\n* `file_system_shortcut` - file_system_shortcut\n* `group` - group\n* `health_issue` - health_issue\n* `heatmap` - heatmap\n* `hog_flow` - hog_flow\n* `hog_function` - hog_function\n* `inbox` - inbox\n* `ingestion_warning` - ingestion_warning\n* `insight` - insight\n* `insight_variable` - insight_variable\n* `integration` - integration\n* `knowledge_writer` - knowledge_writer\n* `legal_document` - legal_document\n* `link` - link\n* `live_debugger` - live_debugger\n* `llm_analytics` - llm_analytics\n* `ai_observability_clusters` - ai_observability_clusters\n* `llm_gateway` - llm_gateway\n* `llm_playground` - llm_playground\n* `llm_prompt` - llm_prompt\n* `llm_provider_key` - llm_provider_key\n* `llm_skill` - llm_skill\n* `logs` - logs\n* `loop` - loop\n* `marketing_analytics` - marketing_analytics\n* `mcp_analytics` - mcp_analytics\n* `mcp_registry` - mcp_registry\n* `messaging` - messaging\n* `messaging_preference` - messaging_preference\n* `metrics` - metrics\n* `notebook` - notebook\n* `offline_evaluation_ingestion` - offline_evaluation_ingestion\n* `organization` - organization\n* `organization_integration` - organization_integration\n* `organization_member` - organization_member\n* `person` - person\n* `plugin` - plugin\n* `product_enablement` - product_enablement\n* `project` - project\n* `property_definition` - property_definition\n* `query` - query\n* `query_performance` - query_performance\n* `replay_scanner` - replay_scanner\n* `revenue_analytics` - revenue_analytics\n* `session_recording` - session_recording\n* `session_recording_playlist` - session_recording_playlist\n* `shared_artifact` - shared_artifact\n* `sharing_configuration` - sharing_configuration\n* `signal_scout` - signal_scout\n* `signal_usage` - signal_usage\n* `streamlit_app` - streamlit_app\n* `subscription` - subscription\n* `support_ticket` - support_ticket\n* `survey` - survey\n* `ticket` - ticket\n* `task` - task\n* `today` - today\n* `toolbar` - toolbar\n* `tracing` - tracing\n* `transactional_email` - transactional_email\n* `field_note` - field_note\n* `uploaded_media` - uploaded_media\n* `usage_metric` - usage_metric\n* `user` - user\n* `vision_action` - vision_action\n* `vision_alert` - vision_alert\n* `visual_review` - visual_review\n* `warehouse_objects` - warehouse_objects\n* `warehouse_table` - warehouse_table\n* `warehouse_view` - warehouse_view\n* `web_analytics` - web_analytics\n* `webhook` - webhook\n* `wizard_session` - wizard_session\n* `wizard_run` - wizard_run\n* `workload_trust_policy` - workload_trust_policy\n* `workload_trust_policy_request` - workload_trust_policy_request"
       },
       "ScopeRepoDistribution": {
         "type": "object",
@@ -466348,7 +467083,7 @@
               }
             ],
             "readOnly": true,
-            "description": "The plan this report leads or is a step of, with every step in it. A report that other reports link to with `part_of` is a plan. Null when the report is in no plan, and always null in list responses, because finding a plan's steps costs several queries per report."
+            "description": "The plan this report leads or is a step of, with every step in it. A report that two or more live reports link to with `part_of` is a plan. A report with one linked step is not a plan: it and its step get null here, and the link shows in `relationships`. Null when the report is in no plan, and always null in list responses, because finding a plan's steps costs several queries per report."
           },
           "open_checks": {
             "type": [
@@ -467958,7 +468693,7 @@
               }
             ],
             "readOnly": true,
-            "description": "The plan this report leads or is a step of, with every step in it. A report that other reports link to with `part_of` is a plan. Null when the report is in no plan, and always null in list responses, because finding a plan's steps costs several queries per report."
+            "description": "The plan this report leads or is a step of, with every step in it. A report that two or more live reports link to with `part_of` is a plan. A report with one linked step is not a plan: it and its step get null here, and the link shows in `relationships`. Null when the report is in no plan, and always null in list responses, because finding a plan's steps costs several queries per report."
           },
           "open_checks": {
             "type": [
@@ -539399,6 +540134,9 @@
       "name": "sessions"
     },
     {
+      "name": "shared_artifacts"
+    },
+    {
       "name": "signals"
     },
     {
@@ -539768,6 +540506,7 @@
         "session_recording_playlists",
         "session_recordings",
         "sessions",
+        "shared_artifacts",
         "signals",
         "slack_app_settings",
         "slack_app_workspace_setup",
