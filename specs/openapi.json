@@ -31247,7 +31247,7 @@
     "/api/projects/{project_id}/autoresearch/{pipeline_id}/training_runs/{id}/complete/": {
       "post": {
         "operationId": "autoresearch_training_runs_complete_create",
-        "description": "Finalize a training run. The backend selects the kept iteration with the highest holdout score, decides champion vs challenger via the promotion ladder, and persists the model. best_iteration_id is advisory: it breaks a tie at the top score and is otherwise logged and ignored. Agents cannot set the champion directly, because promotion is server-side.",
+        "description": "Finalize a training run. The backend selects the kept iteration with the highest holdout score, decides champion vs challenger via the promotion ladder, and persists the model. best_iteration_id is advisory: it breaks a tie at the top score and is otherwise logged and ignored. The run must have uploaded a complete bundle whose features.sql matches the selected iteration, or completion fails and the current champion keeps serving. Agents cannot set the champion directly, because promotion is server-side.",
         "summary": "Complete a training run",
         "parameters": [
           {
@@ -31315,7 +31315,7 @@
             "description": "The completed training run. Call autoresearch-models-list to see the resulting champion/challenger."
           },
           "400": {
-            "description": "Run is already completed or failed, has no recorded iterations, or has no usable model artifact (no bundle and no feature SQL)."
+            "description": "Run is already completed or failed, has no recorded iterations, or has no complete, valid bundle whose features.sql matches the selected iteration."
           }
         },
         "x-product": [
@@ -31326,7 +31326,7 @@
     "/api/projects/{project_id}/autoresearch/{pipeline_id}/training_runs/{id}/iterations/": {
       "post": {
         "operationId": "autoresearch_training_runs_iterations_create",
-        "description": "Record one iteration of an open training run. Idempotent on iteration_number: re-sending the same number updates that iteration. A new iteration_number is refused once the run's iteration_budget is used. The recipe is validated server-side: feature_sql must be a read-only SELECT from {anchors} keyed on person_id, and model_class must be set. The class allowlist applies only at completion, to a run that uploaded no bundle. baseline_of_model marks the one iteration that refits the current champion's recipe on this run's data.",
+        "description": "Record one iteration of an open training run. Idempotent on iteration_number: re-sending the same number updates that iteration. A new iteration_number is refused once the run's iteration_budget is used. The recipe is validated server-side: feature_sql must be a read-only SELECT from {anchors} keyed on person_id, and model_class must be set. model_class and model_params are metadata: the uploaded bundle is the model that fits and scores. baseline_of_model marks the one iteration that refits the current champion's recipe on this run's data.",
         "summary": "Record a training iteration",
         "parameters": [
           {
@@ -80520,6 +80520,42 @@
         "responses": {
           "200": {
             "description": "No response body"
+          }
+        },
+        "x-product": [
+          "core"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/exports/video_export_quota/": {
+      "get": {
+        "operationId": "exports_video_export_quota_retrieve",
+        "description": "How many full video exports of session recordings the project may still create this month.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "exports"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "export:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullVideoExportQuota"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "x-product": [
@@ -140082,7 +140118,7 @@
       },
       "post": {
         "operationId": "signals_reports_create",
-        "description": "File a complete inbox report yourself, with the same validation and safety judge a scout report passes. The report surfaces at the status `actionability` implies, or is suppressed. It never starts an implementation run or opens a pull request on its own, now or after a later edit: start one from the report's actions. Safe to retry: a resend returns the first report with `idempotent_replay` true. Each person can file a limited number of reports per project per day. A task a person started from PostHog Code or PostHog AI can file a report as that person, and the report counts toward that person's daily limit. Such a task cannot name `source_issues`.",
+        "description": "File a complete inbox report yourself, with the same validation and safety judge a scout report passes. The report surfaces at the status `actionability` implies, or is suppressed. It never starts an implementation run or opens a pull request on its own, now or after a later edit: start one from the report's actions. Safe to retry: a resend returns the first report with `idempotent_replay` true. Each person can file a limited number of reports per project per day. A task a person started from PostHog Code or PostHog AI can file a report as that person, and the report counts toward that person's daily limit. A Slack task can too, in a reply to a message where that person tagged @PostHog. Such a task cannot name `source_issues`: link the issues in the summary.",
         "summary": "File an inbox report",
         "parameters": [
           {
@@ -140149,7 +140185,7 @@
             "description": "Invalid report shape (empty title, summary, or evidence), or a task named `source_issues`."
           },
           "403": {
-            "description": "The caller is not a person, is a task sandbox whose task a person did not start directly or whose run ended, or the organization has not approved AI data processing."
+            "description": "The caller is not a person, is a task sandbox whose task a person did not start directly or whose run ended, is a Slack task answering a message that did not tag @PostHog, or the organization has not approved AI data processing."
           },
           "429": {
             "description": "The caller filed the daily maximum of reports for this project."
@@ -148982,7 +149018,7 @@
       },
       "post": {
         "operationId": "signals_scout_scratchpad_remember",
-        "description": "Upsert a memory keyed on `(team, key)`. Re-using a key updates the existing entry in place. A write carries the entry's whole state, so `expires_at` is set when passed and cleared when omitted. Pass `if_updated_at` to write only when the entry is still the one you read. A write onto an expired entry succeeds, and the response's `revived_expiry` reports the expiry it replaced.",
+        "description": "Upsert a memory keyed on `(team, key)`. Re-using a key updates the existing entry in place. A write carries the entry's whole state, so `expires_at` is set when passed and cleared when omitted. Pass `if_updated_at` to write only when the entry is still the one you read. A write onto an expired entry succeeds, and the response's `revived_expiry` reports the expiry it replaced. A write that creates a key stores it as sent, and the response's `quality_hints` names any check the key matched, such as a date in the key.",
         "summary": "Remember a scratchpad entry",
         "parameters": [
           {
@@ -195930,6 +195966,19 @@
             "description": "Currently only person filters supported. No filters for querying groups. See `filter_conditions()` in actor_strategies.py.",
             "title": "Fixedproperties"
           },
+          "includeEventDistinctIds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Automatically include event distinct IDs for actors from a trends query. Defaults to true.",
+            "title": "Includeeventdistinctids"
+          },
           "kind": {
             "const": "ActorsQuery",
             "default": "ActorsQuery",
@@ -201715,6 +201764,19 @@
             "default": null,
             "description": "Currently only person filters supported. No filters for querying groups. See `filter_conditions()` in actor_strategies.py.",
             "title": "Fixedproperties"
+          },
+          "includeEventDistinctIds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Automatically include event distinct IDs for actors from a trends query. Defaults to true.",
+            "title": "Includeeventdistinctids"
           },
           "kind": {
             "const": "ActorsQuery",
@@ -209464,7 +209526,7 @@
                 "items": {
                   "type": "object"
                 },
-                "description": "Transforms the bundle applies to the feature columns; null or absent means none, and the in-process path accepts none."
+                "description": "Transforms the bundle applies to the feature columns; null or absent means none."
               }
             },
             "required": [
@@ -296566,6 +296628,34 @@
         "title": "FrontConversationSignalExtra",
         "type": "object"
       },
+      "FullVideoExportQuota": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "Full video exports the project may create this calendar month (UTC)."
+          },
+          "used": {
+            "type": "integer",
+            "description": "Full video exports the project has created this calendar month."
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "Full video exports left this month. A new export is refused once this reaches 0."
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the count starts again, at the start of next month (UTC)."
+          }
+        },
+        "required": [
+          "limit",
+          "remaining",
+          "resets_at",
+          "used"
+        ]
+      },
       "FunnelConversionMetric": {
         "enum": [
           "conversion_from_start",
@@ -318644,7 +318734,7 @@
                 "items": {
                   "type": "object"
                 },
-                "description": "Transforms the bundle applies to the feature columns; null or absent means none, and the in-process path accepts none."
+                "description": "Transforms the bundle applies to the feature columns; null or absent means none."
               }
             },
             "required": [
@@ -385451,7 +385541,7 @@
             "description": "The type of record to modify. Currently only \"FeatureFlag\" is supported.\n\n* `FeatureFlag` - feature flag"
           },
           "payload": {
-            "description": "The change to apply. Must include an 'operation' key and a 'value' key. Supported operations: 'update_status' (value: true/false to enable/disable the flag), 'add_release_condition' (value: object with 'groups', 'payloads', and 'multivariate' keys), 'update_variants' (value: object with 'variants' and 'payloads' keys)."
+            "description": "The change to apply. Must include an 'operation' key and a 'value' key. Supported operations: 'update_status' (value: true/false to enable/disable the flag), 'add_release_condition' (value: object with 'groups', 'payloads', and 'multivariate' keys), 'update_variants' (value: object with 'variants' and 'payloads' keys). For a flag with encrypted payloads, responses show each payload as a redacted placeholder unless the request uses a personal API key. Send the placeholder back to keep a payload unchanged."
           },
           "scheduled_at": {
             "type": "string",
@@ -430672,7 +430762,7 @@
                 "items": {
                   "type": "object"
                 },
-                "description": "Transforms the bundle applies to the feature columns; null or absent means none, and the in-process path accepts none."
+                "description": "Transforms the bundle applies to the feature columns; null or absent means none."
               }
             },
             "required": [
@@ -430685,7 +430775,7 @@
           },
           "model_spec": {
             "type": "object",
-            "description": "model_class and model_params tried this iteration. Any class is accepted here; the sklearn/xgboost allowlist applies at completion, to a run that uploaded no bundle.",
+            "description": "model_class and model_params tried this iteration. Any class is accepted; they are metadata, and the uploaded bundle is the model that fits and scores.",
             "properties": {
               "model_class": {
                 "type": "string",
@@ -453474,7 +453564,7 @@
             "description": "The type of record to modify. Currently only \"FeatureFlag\" is supported.\n\n* `FeatureFlag` - feature flag"
           },
           "payload": {
-            "description": "The change to apply. Must include an 'operation' key and a 'value' key. Supported operations: 'update_status' (value: true/false to enable/disable the flag), 'add_release_condition' (value: object with 'groups', 'payloads', and 'multivariate' keys), 'update_variants' (value: object with 'variants' and 'payloads' keys)."
+            "description": "The change to apply. Must include an 'operation' key and a 'value' key. Supported operations: 'update_status' (value: true/false to enable/disable the flag), 'add_release_condition' (value: object with 'groups', 'payloads', and 'multivariate' keys), 'update_variants' (value: object with 'variants' and 'payloads' keys). For a flag with encrypted payloads, responses show each payload as a redacted placeholder unless the request uses a personal API key. Send the placeholder back to keep a payload unchanged."
           },
           "scheduled_at": {
             "type": "string",
@@ -458037,6 +458127,13 @@
               }
             ],
             "description": "Set on a `remember` response when the write landed on an entry whose `expires_at` had passed. The write succeeded and replaced that expiry. Null otherwise."
+          },
+          "quality_hints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScratchpadQualityHint"
+            },
+            "description": "Set on a `remember` response that created a key: the checks the key matched, such as a date in the key. The entry was stored as sent. Follow the message on your next write. Empty when no check matched, on a rewrite of an existing key, and on every search."
           }
         },
         "required": [
@@ -458045,6 +458142,28 @@
           "created_by_run_id",
           "key",
           "updated_at"
+        ]
+      },
+      "ScratchpadQualityHint": {
+        "type": "object",
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "description": "Stable id of the quality check, e.g. `dated_key`."
+          },
+          "field": {
+            "type": "string",
+            "description": "The request field the check matched, e.g. `key`."
+          },
+          "message": {
+            "type": "string",
+            "description": "What the check found and what to do next time."
+          }
+        },
+        "required": [
+          "check_id",
+          "field",
+          "message"
         ]
       },
       "ScratchpadRevision": {
@@ -478303,7 +478422,7 @@
           "payload": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Connection details as flat keys for the source_type (discover required fields with the wizard tool). Prefer references over raw secrets: pass {'credential_id': <id>} referencing the connection details the user stored via the connect-link page (discover ids with the stored_credentials endpoint). Stored credentials work once, expire after 24 hours, are deleted once the source is created, and must be stored for the same source_type. An already-connected OAuth integration can be passed via its id key instead. The key name differs per source and is listed in the wizard output as the source's OAuth field, e.g. {'hubspot_integration_id': 123}, {'google_ads_integration_id': 45} or {'meta_ads_integration_id': 67}. For source_type 'Custom' (a user-defined REST API) the keys are 'manifest_json' (a stringified RESTAPIConfig describing client.base_url, auth, and resources) plus the credential for the auth type the manifest declares — 'auth_token' (bearer), 'auth_api_key' (api_key), or 'auth_password' (http_basic); keep secrets in these auth_* keys, never inline in the manifest. A 'schemas' array is NOT required — all discovered tables are enabled automatically with sensible sync defaults."
+            "description": "Connection details as flat keys for the source_type (discover required fields with the wizard tool). Prefer references over raw secrets: pass {'credential_id': <id>} referencing the connection details the user stored via the connect-link page (discover ids with the stored_credentials endpoint). Stored credentials work once, expire after 24 hours, are deleted once the source is created, and must be stored for the same source_type. To reuse an OAuth integration directly, pass its ID using the source's OAuth field name from the wizard output. Include the OAuth option if the source has an authentication selector, and supply any other required fields such as the account to sync. For source_type 'Custom' (a user-defined REST API) the keys are 'manifest_json' (a stringified RESTAPIConfig describing client.base_url, auth, and resources) plus the credential for the auth type the manifest declares — 'auth_token' (bearer), 'auth_api_key' (api_key), or 'auth_password' (http_basic); keep secrets in these auth_* keys, never inline in the manifest. A 'schemas' array is NOT required — all discovered tables are enabled automatically with sensible sync defaults."
           },
           "prefix": {
             "type": [
