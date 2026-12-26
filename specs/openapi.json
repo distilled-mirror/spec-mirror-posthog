@@ -57473,6 +57473,50 @@
         ]
       }
     },
+    "/api/projects/{project_id}/data_modeling_branches/{id}/reopen/": {
+      "post": {
+        "operationId": "data_modeling_branches_reopen_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "data_modeling_branches"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "warehouse_view:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelBranchDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "data_modeling"
+        ]
+      }
+    },
     "/api/projects/{project_id}/data_modeling_branches/{id}/request_merge/": {
       "post": {
         "operationId": "data_modeling_branches_request_merge_create",
@@ -57512,6 +57556,114 @@
             }
           }
         },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "warehouse_view:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelBranchDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "data_modeling"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/data_modeling_branches/{id}/resolve/": {
+      "post": {
+        "operationId": "data_modeling_branches_resolve_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "data_modeling_branches"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelBranchResolve"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelBranchResolve"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelBranchResolve"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "warehouse_view:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelBranchDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "data_modeling"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/data_modeling_branches/{id}/retry_settings/": {
+      "post": {
+        "operationId": "data_modeling_branches_retry_settings_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "data_modeling_branches"
+        ],
         "security": [
           {
             "PersonalAPIKeyAuth": [
@@ -251884,7 +252036,7 @@
           "freshness": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/FreshnessEnum"
+                "$ref": "#/components/schemas/DataFreshnessProjectFreshnessEnum"
               }
             ],
             "description": "`live` if data of any kind arrived within `quiet_after_days`, `stale` if none did, `never` if the project has never ingested anything at all.\n\n* `never` - never\n* `live` - live\n* `stale` - stale"
@@ -251911,6 +252063,15 @@
           "sources",
           "team_id"
         ]
+      },
+      "DataFreshnessProjectFreshnessEnum": {
+        "enum": [
+          "never",
+          "live",
+          "stale"
+        ],
+        "type": "string",
+        "description": "* `never` - never\n* `live` - live\n* `stale` - stale"
       },
       "DataFreshnessSource": {
         "type": "object",
@@ -303071,15 +303232,6 @@
         ],
         "title": "FreshdeskTicketSignalExtra",
         "type": "object"
-      },
-      "FreshnessEnum": {
-        "enum": [
-          "never",
-          "live",
-          "stale"
-        ],
-        "type": "string",
-        "description": "* `never` - never\n* `live` - live\n* `stale` - stale"
       },
       "FreshserviceTicketSignalExtra": {
         "additionalProperties": false,
@@ -361600,6 +361752,99 @@
           "updated_at"
         ]
       },
+      "ModelBranchApply": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModelSettingsApplyStatusEnum"
+              }
+            ],
+            "description": "Progress applying merged settings.\n\n* `pending` - Pending\n* `applied` - Applied\n* `failed` - Failed"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelBranchApplyResult"
+            },
+            "description": "Settings results for each changed model."
+          }
+        },
+        "required": [
+          "models",
+          "status"
+        ]
+      },
+      "ModelBranchApplyResult": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Model name after the merge."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reason the settings could not be applied."
+          }
+        },
+        "required": [
+          "error",
+          "name"
+        ]
+      },
+      "ModelBranchChange": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModelChangeKindEnum"
+              }
+            ],
+            "description": "Saved operation.\n\n* `create` - Create\n* `edit` - Edit\n* `rename` - Rename\n* `delete` - Delete"
+          },
+          "name": {
+            "type": "string",
+            "description": "Model name before the change."
+          },
+          "new_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Destination for a rename."
+          },
+          "sql": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Saved SQL without the model settings header."
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ModelBranchSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Settings to apply after merge, if changed."
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "new_name",
+          "settings",
+          "sql"
+        ]
+      },
       "ModelBranchCheckout": {
         "type": "object",
         "properties": {
@@ -361693,6 +361938,27 @@
             ],
             "description": "Branch and current review status."
           },
+          "production_sha": {
+            "type": "string",
+            "description": "Production commit used for the conflict comparison."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelBranchChange"
+            },
+            "description": "Editable changes saved on this branch."
+          },
+          "lineage": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ModelBranchLineage"
+            },
+            "description": "Live impact visible to the caller, when available."
+          },
           "diffs": {
             "type": "array",
             "items": {
@@ -361706,12 +361972,27 @@
               "$ref": "#/components/schemas/ModelBranchProposal"
             },
             "description": "Merge requests, newest first."
+          },
+          "settings_apply": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ModelBranchApply"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Settings applied after merging, if any."
           }
         },
         "required": [
           "branch",
+          "changes",
           "diffs",
-          "reviews"
+          "lineage",
+          "production_sha",
+          "reviews",
+          "settings_apply"
         ]
       },
       "ModelBranchDiff": {
@@ -361738,13 +362019,46 @@
           "conflict": {
             "type": "boolean",
             "description": "Whether Production changed this file since the branch began."
+          },
+          "production": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current Production file for a conflict, or null if absent."
           }
         },
         "required": [
           "after",
           "before",
           "conflict",
-          "name"
+          "name",
+          "production"
+        ]
+      },
+      "ModelBranchLineage": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Changed or downstream model."
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Direct model inputs on the branch."
+          },
+          "status": {
+            "type": "string",
+            "description": "Validation result for this model on the branch."
+          }
+        },
+        "required": [
+          "name",
+          "parents",
+          "status"
         ]
       },
       "ModelBranchMergeRequest": {
@@ -361822,6 +362136,36 @@
           }
         }
       },
+      "ModelBranchResolve": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Conflicting model. A rename resolves both paths together.",
+            "maxLength": 255
+          },
+          "keep_branch": {
+            "type": "boolean",
+            "description": "Keep the branch change instead of taking Production."
+          },
+          "head_sha": {
+            "type": "string",
+            "description": "Branch commit shown in the comparison.",
+            "maxLength": 40
+          },
+          "production_sha": {
+            "type": "string",
+            "description": "Production commit shown in the comparison.",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "head_sha",
+          "keep_branch",
+          "name",
+          "production_sha"
+        ]
+      },
       "ModelBranchReview": {
         "type": "object",
         "properties": {
@@ -361860,6 +362204,17 @@
       "ModelBranchSave": {
         "type": "object",
         "properties": {
+          "settings": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ModelBranchSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omit to keep the branch settings. Send null to restore the original settings."
+          },
           "kind": {
             "allOf": [
               {
@@ -361880,13 +362235,36 @@
           },
           "sql": {
             "type": "string",
-            "description": "New HogQL for an edit or create, optional for a rename.",
+            "description": "New HogQL. Required for creates and edits without settings.",
             "maxLength": 100000
           }
         },
         "required": [
           "kind",
           "name"
+        ]
+      },
+      "ModelBranchSettings": {
+        "type": "object",
+        "properties": {
+          "materialized": {
+            "type": "boolean",
+            "description": "Store the model as a table instead of a view."
+          },
+          "freshness": {
+            "description": "Refresh interval. Omit to inherit demand from downstream models.\n\n* `15m` - 15 minutes\n* `30m` - 30 minutes\n* `1h` - 1 hour\n* `6h` - 6 hours\n* `12h` - 12 hours\n* `24h` - 24 hours\n* `7d` - 7 days\n* `30d` - 30 days",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ModelFreshnessEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          }
+        },
+        "required": [
+          "materialized"
         ]
       },
       "ModelBranchStatusEnum": {
@@ -362280,6 +362658,29 @@
           }
         }
       },
+      "ModelFreshnessEnum": {
+        "enum": [
+          "15m",
+          "30m",
+          "1h",
+          "6h",
+          "12h",
+          "24h",
+          "7d",
+          "30d"
+        ],
+        "type": "string",
+        "description": "* `15m` - 15 minutes\n* `30m` - 30 minutes\n* `1h` - 1 hour\n* `6h` - 6 hours\n* `12h` - 12 hours\n* `24h` - 24 hours\n* `7d` - 7 days\n* `30d` - 30 days"
+      },
+      "ModelSettingsApplyStatusEnum": {
+        "enum": [
+          "pending",
+          "applied",
+          "failed"
+        ],
+        "type": "string",
+        "description": "* `pending` - Pending\n* `applied` - Applied\n* `failed` - Failed"
+      },
       "ModelStatusBreakdown": {
         "type": "object",
         "properties": {
@@ -362652,6 +363053,10 @@
             "type": "boolean",
             "description": "Counts only when review is required. When true, a branch's author can approve their own merge request. When false, someone else must approve it."
           },
+          "require_branch_for_production": {
+            "type": "boolean",
+            "description": "When true, Production is read-only in the app, a create, update, rename or delete of a model through the saved query API is refused, and only a branch merge changes Production. When false, saves commit straight to Production."
+          },
           "enrolled": {
             "type": "boolean",
             "description": "True when the project has a model repository and the version control flag is on, so saves commit to the repository. The other settings apply only then."
@@ -362660,6 +363065,7 @@
         "required": [
           "allow_author_approval",
           "enrolled",
+          "require_branch_for_production",
           "require_review_for_production"
         ]
       },
@@ -392704,6 +393110,10 @@
           "allow_author_approval": {
             "type": "boolean",
             "description": "Let a branch's author approve their own merge request when review is required."
+          },
+          "require_branch_for_production": {
+            "type": "boolean",
+            "description": "Make Production read-only, so a model changes only by merging a branch."
           }
         }
       },
@@ -474562,7 +474972,9 @@
           "session_recording_ids": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "description": "A session ID.",
+              "maxLength": 200
             },
             "description": "Session IDs of the recordings to delete (max 100 per call).",
             "maxItems": 100,
