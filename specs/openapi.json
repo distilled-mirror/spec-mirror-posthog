@@ -250956,7 +250956,7 @@
               "null"
             ],
             "readOnly": true,
-            "description": "Why the metric matched the search, best match first, e.g. 'name match', 'acronym of the name', 'all words in the description', 'some words in the description'. Null when the list has no search."
+            "description": "Why the metric matched the search, best match first, e.g. 'name match', 'acronym of the name', 'all words of \"billable usage\" in the description', 'some words of \"billable usage\" in the name'. A word match quotes the one comma-separated term that matched, not the whole search. Null when the list has no search."
           },
           "approved_at": {
             "type": [
@@ -251274,7 +251274,7 @@
               "null"
             ],
             "readOnly": true,
-            "description": "Why the metric matched the search, best match first, e.g. 'name match', 'acronym of the name', 'all words in the description', 'some words in the description'. Null when the list has no search."
+            "description": "Why the metric matched the search, best match first, e.g. 'name match', 'acronym of the name', 'all words of \"billable usage\" in the description', 'some words of \"billable usage\" in the name'. A word match quotes the one comma-separated term that matched, not the whole search. Null when the list has no search."
           },
           "approved_at": {
             "type": [
@@ -358564,9 +358564,17 @@
               "$ref": "#/components/schemas/MetricSuggestion"
             },
             "description": "The proposals with this name, most used first. Each variant has its own definition."
+          },
+          "group": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shared by the entries that the same queries compute, which have the same usage. The list puts the entries of a group next to each other. Null when no other entry comes from the same queries."
           }
         },
         "required": [
+          "group",
           "name",
           "variants"
         ]
@@ -385664,7 +385672,7 @@
               "null"
             ],
             "readOnly": true,
-            "description": "Why the metric matched the search, best match first, e.g. 'name match', 'acronym of the name', 'all words in the description', 'some words in the description'. Null when the list has no search."
+            "description": "Why the metric matched the search, best match first, e.g. 'name match', 'acronym of the name', 'all words of \"billable usage\" in the description', 'some words of \"billable usage\" in the name'. A word match quotes the one comma-separated term that matched, not the whole search. Null when the list has no search."
           },
           "approved_at": {
             "type": [
