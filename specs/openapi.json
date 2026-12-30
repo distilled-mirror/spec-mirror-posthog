@@ -268,9 +268,42 @@
         ]
       }
     },
+    "/api/billing/credits/balance/": {
+      "get": {
+        "operationId": "billing_credits_balance_retrieve",
+        "summary": "Get available credit and amounts being applied to invoices",
+        "tags": [
+          "billing",
+          "billing"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "billing:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingCreditBalance"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "billing"
+        ]
+      }
+    },
     "/api/billing/credits/overview/": {
       "get": {
         "operationId": "billing_credits_overview_retrieve",
+        "description": "Purchase eligibility and pricing, not the current credit balance.",
         "tags": [
           "billing",
           "billing"
@@ -2600,10 +2633,48 @@
         ]
       }
     },
+    "/api/organizations/{organization_id}/billing/credits/balance/": {
+      "get": {
+        "operationId": "billing_organization_credits_balance_retrieve",
+        "description": "The billing API at /api/organizations/:organization_id/billing/, which names the organization instead of\nfollowing the user's current project.\n\nIt shares that prefix with OrganizationBillingViewSet, which serves usage, spend and their exports at the same\npaths in its own shapes, so this viewset leaves those reads to it.",
+        "summary": "Get available credit and amounts being applied to invoices",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrganizationIdPath"
+          }
+        ],
+        "tags": [
+          "billing",
+          "billing"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "billing:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingCreditBalance"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "billing"
+        ]
+      }
+    },
     "/api/organizations/{organization_id}/billing/credits/overview/": {
       "get": {
         "operationId": "billing_organization_credits_overview_retrieve",
-        "description": "The billing API at /api/organizations/:organization_id/billing/, which names the organization instead of\nfollowing the user's current project.\n\nIt shares that prefix with OrganizationBillingViewSet, which serves usage, spend and their exports at the same\npaths in its own shapes, so this viewset leaves those reads to it.",
+        "description": "Purchase eligibility and pricing, not the current credit balance.",
         "parameters": [
           {
             "$ref": "#/components/parameters/OrganizationIdPath"
@@ -37797,7 +37868,7 @@
             "description": "The arguments failed the tool's schema."
           },
           "403": {
-            "description": "The provider or tool is not declared in the canvas's capabilities, connectors are not enabled for the team, the canvas is isolated for this viewer, or the caller is a sandbox."
+            "description": "The provider or tool is not declared in the canvas's capabilities, connectors are not enabled for the team, the canvas is isolated for this viewer, the caller is a sandbox, or an approval token was sent without a signed-in session."
           }
         },
         "x-product": [
@@ -52349,7 +52420,7 @@
         ],
         "responses": {
           "200": {
-            "description": "An `application/x-ndjson` stream with one JSON line per query, in the order each finishes: `{i, refId, legend?, format?, result: {result | frames, format?, warnings?, canonical, cache: {key, fetchedAt, stale, hit}, provenance: {mode, timeline}}, truncated?}` or `{i, refId, legend?, format?, error}`, where `i` is the query's index. With the request's `format` set to `frames`, `result.format` says whether the line holds `frames` (`{name, labels, fields, meta: {interval, date_from, date_to, end}, hash}`) or the runner's `result`. A `frames` line keeps the runner's `warnings`. `canonical` is the query text that ran. `truncated` is true when the result stopped at its row limit. Blank lines are keep-alives."
+            "description": "An `application/x-ndjson` stream with one JSON line per query, in the order each finishes: `{i, refId, legend?, format?, result: {result | frames, format?, warnings?, canonical, cache: {key, fetchedAt, stale, hit}, provenance: {mode, timeline}}, truncated?}` or `{i, refId, legend?, format?, error}`, where `i` is the query's index. With the request's `format` set to `frames`, `result.format` says whether the line holds `frames` (`{name, labels, fields, meta: {interval, date_from, date_to, end}, hash}`) or the runner's `result`. A `frames` line keeps the runner's `warnings`. `canonical` is the query text that ran. `truncated` is true when the result stopped at its row limit. A query sent with `interim` can get two lines: a stale cached result with `interim: true` and, when known, `requested: {date_from, date_to}`, the dates the new run covers, with a null `date_to` when the query has no upper bound, then its answer. The stream can end without the second line. With `cacheOnly` or `swr`, a stale answer to such a query has `requested` too. Blank lines are keep-alives."
           }
         },
         "x-product": [
@@ -94991,6 +95062,83 @@
         ]
       }
     },
+    "/api/projects/{project_id}/hog_flows/{id}/batch_jobs/{batch_job_id}/send_again/": {
+      "post": {
+        "operationId": "hog_flows_batch_jobs_send_again_create",
+        "description": "Send a failed run again, to everyone who matches the audience now. Opt-outs are checked again.\n\nWorks once per run, only for the workflow's latest run, and only when its failure_reason is\nnot_started, because then nobody got it. Refused while another run is still sending or the next\nscheduled one is about to start. This is the only way to send a broadcast again without a copy.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_job_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "ID of the failed batch run to send again.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A UUID string identifying this hog flow.",
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "workflows",
+          "broadcasts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HogFlowBatchJobSendAgain"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/HogFlowBatchJobSendAgain"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/HogFlowBatchJobSendAgain"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "hog_flow:write",
+              "person:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HogFlowBatchJob"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "workflows"
+        ]
+      }
+    },
     "/api/projects/{project_id}/hog_flows/{id}/convert_to_broadcast/": {
       "post": {
         "operationId": "hog_flows_convert_to_broadcast",
@@ -114904,6 +115052,43 @@
         ]
       }
     },
+    "/api/projects/{project_id}/marketing_analytics/brand_name_suggestions/": {
+      "get": {
+        "operationId": "marketing_analytics_brand_name_suggestions_retrieve",
+        "description": "Suggest brand names for Google Ads recommendations from the Search Console domain, the top searches of campaigns named brand or marca, and the project name, each with the share of search term spend it matches in the last 30 days. Read-only.",
+        "summary": "Suggest brand names",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "marketing_analytics"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "marketing_analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandNameSuggestionsResponse"
+                }
+              }
+            },
+            "description": "Brand names to save for Google Ads recommendations"
+          }
+        },
+        "x-product": [
+          "marketing_analytics"
+        ]
+      }
+    },
     "/api/projects/{project_id}/marketing_analytics/conversion_goals/": {
       "get": {
         "operationId": "marketing_analytics_conversion_goals_retrieve",
@@ -115051,7 +115236,7 @@
             "description": "The goal as updated"
           },
           "400": {
-            "description": "The resulting goal does not match any conversion goal shape"
+            "description": "The resulting goal does not match any conversion goal shape, or counts as revenue without summing an amount"
           },
           "403": {
             "description": "Requires project admin access"
@@ -115117,7 +115302,7 @@
             "description": "The goal as created"
           },
           "400": {
-            "description": "The goal does not match any conversion goal shape"
+            "description": "The goal does not match any conversion goal shape, or counts as revenue without summing an amount"
           },
           "403": {
             "description": "Requires project admin access"
@@ -115914,6 +116099,258 @@
               }
             },
             "description": "UTM audit results"
+          }
+        },
+        "x-product": [
+          "marketing_analytics"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/marketing_analytics/utm_mappings/campaigns/add/": {
+      "post": {
+        "operationId": "marketing_analytics_utm_mappings_campaigns_add_create",
+        "description": "Attribute events with these utm_campaign values to one campaign of an ad platform. Every value is saved or none is. A value that is already mapped to this campaign is skipped, and one that belongs to another campaign of the platform is rejected.",
+        "summary": "Add UTM campaign mappings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "marketing_analytics"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmCampaignMappingAdd"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmCampaignMappingAdd"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmCampaignMappingAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "marketing_analytics:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtmCampaignMappingWriteResponse"
+                }
+              }
+            },
+            "description": "What changed and the resulting mapping"
+          },
+          "400": {
+            "description": "A value cannot be mapped, or it already belongs elsewhere"
+          },
+          "403": {
+            "description": "Requires project admin access"
+          }
+        },
+        "x-product": [
+          "marketing_analytics"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/marketing_analytics/utm_mappings/campaigns/remove/": {
+      "post": {
+        "operationId": "marketing_analytics_utm_mappings_campaigns_remove_create",
+        "description": "Stop attributing events with these utm_campaign values to a campaign. Values that are not mapped to it are skipped.",
+        "summary": "Remove UTM campaign mappings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "marketing_analytics"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmCampaignMappingWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmCampaignMappingWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmCampaignMappingWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "marketing_analytics:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtmCampaignMappingWriteResponse"
+                }
+              }
+            },
+            "description": "What changed and the resulting mapping"
+          },
+          "400": {
+            "description": "The request is malformed"
+          },
+          "403": {
+            "description": "Requires project admin access"
+          }
+        },
+        "x-product": [
+          "marketing_analytics"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/marketing_analytics/utm_mappings/sources/add/": {
+      "post": {
+        "operationId": "marketing_analytics_utm_mappings_sources_add_create",
+        "description": "Attribute events with these utm_source values to an ad platform. Every value is saved or none is. A value that already counts for this platform is skipped, and one that belongs to another platform is rejected.",
+        "summary": "Add UTM source mappings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "marketing_analytics"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmSourceMappingAdd"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmSourceMappingAdd"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmSourceMappingAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "marketing_analytics:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtmSourceMappingWriteResponse"
+                }
+              }
+            },
+            "description": "What changed and the resulting mapping"
+          },
+          "400": {
+            "description": "A value cannot be mapped, or it already belongs elsewhere"
+          },
+          "403": {
+            "description": "Requires project admin access"
+          }
+        },
+        "x-product": [
+          "marketing_analytics"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/marketing_analytics/utm_mappings/sources/remove/": {
+      "post": {
+        "operationId": "marketing_analytics_utm_mappings_sources_remove_create",
+        "description": "Stop attributing events with these utm_source values to an ad platform. Values that are not mapped to it are skipped. Built-in aliases are not stored in the project and can't be removed.",
+        "summary": "Remove UTM source mappings",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "marketing_analytics"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmSourceMappingWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmSourceMappingWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UtmSourceMappingWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "marketing_analytics:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtmSourceMappingWriteResponse"
+                }
+              }
+            },
+            "description": "What changed and the resulting mapping"
+          },
+          "400": {
+            "description": "The request is malformed"
+          },
+          "403": {
+            "description": "Requires project admin access"
           }
         },
         "x-product": [
@@ -139764,6 +140201,16 @@
             "$ref": "#/components/parameters/ProjectIdPath"
           },
           {
+            "in": "query",
+            "name": "renderer_version",
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1
+            },
+            "description": "Line format to render. Defaults to the project's default version. Version 2 can put a run of equivalent events on one line. Version 3 also shows custom event and screen names in quotes, with emails, URLs, IDs and long digit runs masked as `*`. A version that is not enabled for the project returns 400. Read the same session with two versions and the same range and `max_lines` to compare them."
+          },
+          {
             "in": "path",
             "name": "session_id",
             "schema": {
@@ -139802,7 +140249,7 @@
                 }
               }
             },
-            "description": "The session ID or range is not valid, or the query failed."
+            "description": "The session ID, range or renderer version is not valid, or the query failed."
           },
           "403": {
             "description": "The project is not approved for session text, or the caller has no `query:read` access."
@@ -182500,7 +182947,7 @@
     "/api/projects/{project_id}/warehouse_saved_queries/{id}/rename/": {
       "post": {
         "operationId": "warehouse_saved_queries_rename_create",
-        "description": "Rename this model and update the models that read it and the joins that name it, in one change.\n\nEvery reference to the old name becomes the new name, and keeps its `models.` prefix if it had one.\nThe update does not change what those models compute, so none of them is rebuilt. Nothing is renamed\nwhen any of them is blocked.",
+        "description": "Rename this model and update the models that read it and the joins that name it, in one change.\n\nEvery reference to the old name becomes the new name, and keeps its `models.` prefix if it had one.\nThe update does not change what those models compute, so none of them is rebuilt. Nothing is renamed\nwhen any of them, or a consumer that reads one of them, is blocked.",
         "parameters": [
           {
             "in": "path",
@@ -182561,7 +183008,7 @@
             "description": "You need edit access to every model that reads this model to rename it."
           },
           "409": {
-            "description": "The views that reference this one changed after the rename plan was made. Request the plan again."
+            "description": "The views or consumers that depend on this view changed after the rename plan was made. Request the plan again."
           }
         },
         "x-product": [
@@ -212175,7 +212622,8 @@
           "ops": {
             "type": "array",
             "items": {},
-            "description": "Operations to apply, in order. Send `apply` payloads returned verbatim by setup_plan — never hand-craft one. Navigate-only ops (open_oauth, open_source_wizard, open_settings, fix_platform_urls) are rejected: they describe something a browser or a human does."
+            "description": "Operations to apply, in order. Send `apply` payloads returned verbatim by setup_plan — never hand-craft one. Navigate-only ops (open_oauth, open_source_wizard, open_settings, fix_platform_urls) are rejected: they describe something a browser or a human does.",
+            "maxItems": 1000
           },
           "source": {
             "allOf": [
@@ -212184,7 +212632,7 @@
               }
             ],
             "default": "setup_tab",
-            "description": "Where the request came from, recorded in the activity log\n\n* `setup_tab` - setup_tab\n* `apply_all_safe` - apply_all_safe\n* `mcp` - mcp"
+            "description": "Where the request came from, recorded in the server logs\n\n* `setup_tab` - setup_tab\n* `apply_all_safe` - apply_all_safe\n* `mcp` - mcp"
           }
         },
         "required": [
@@ -212202,7 +212650,7 @@
           "undo_ops": {
             "type": "array",
             "items": {},
-            "description": "Operations that reverse this batch, in the order they should be sent. Computed server-side from the pre-change state — POST them back to undo."
+            "description": "Operations that reverse this batch, in the order they should be sent. The server computes them from the state before the change, so POST them back to undo. An undo that puts back a mapping that a new add would reject works only for 24 hours."
           },
           "marketing_analytics_config": {
             "description": "The config as it now stands"
@@ -218633,6 +219081,22 @@
             "maximum": 23,
             "minimum": 0,
             "description": "Hour-of-day offset (0-23) for daily and weekly intervals. Only valid when interval is 'day' or 'week'."
+          },
+          "run_as_user_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "ID of the user whose data access the runs of a hogql model export use. Changing the query or its modifiers sets it to the user who made the change. Changing the destination does too, unless that user is an organization admin or owner. Null for other models, and for an older export that still runs as the user who last saved it: the next save by anyone but an organization admin or owner sets it to them."
+          },
+          "run_as_user_has_access": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "readOnly": true,
+            "description": "Whether the user the export runs as is active and can access this project. When false, runs fail until someone saves hogql_query again. Null for other models and in list responses."
           }
         },
         "required": [
@@ -218643,6 +219107,8 @@
           "last_updated_at",
           "latest_runs",
           "name",
+          "run_as_user_has_access",
+          "run_as_user_id",
           "schema",
           "team_id"
         ]
@@ -220331,6 +220797,23 @@
         "required": [
           "claimed_coupons"
         ]
+      },
+      "BillingCreditBalance": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LegacyCreditBalance"
+          },
+          {
+            "$ref": "#/components/schemas/LedgerCreditBalance"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "mode",
+          "mapping": {
+            "legacy": "#/components/schemas/LegacyCreditBalance",
+            "ledger": "#/components/schemas/LedgerCreditBalance"
+          }
+        }
       },
       "BillingCreditBracket": {
         "type": "object",
@@ -224627,6 +225110,51 @@
         "type": "string",
         "description": "* `own` - Own\n* `competitor` - Competitor\n* `publisher` - Publisher\n* `unknown` - Unknown"
       },
+      "BrandNameSuggestion": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Brand name to suggest, as it would be saved."
+          },
+          "origin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BrandSuggestionOriginEnum"
+              }
+            ],
+            "description": "Where the name comes from: the Search Console domain, the top searches of a campaign named brand or marca, or the project name.\n\n* `search_console` - Search Console\n* `brand_campaign` - Brand campaign\n* `project_name` - Project name"
+          },
+          "search_spend_share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Share of Google Ads search term spend in the last 30 days whose search contains the name, from 0 to 1. Null when it cannot be measured: no search term spend, ad accounts in different currencies, or more search terms than one read returns."
+          }
+        },
+        "required": [
+          "name",
+          "origin",
+          "search_spend_share"
+        ]
+      },
+      "BrandNameSuggestionsResponse": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandNameSuggestion"
+            },
+            "description": "Up to 5 brand names not saved yet, most search spend first."
+          }
+        },
+        "required": [
+          "suggestions"
+        ]
+      },
       "BrandSourceEnum": {
         "enum": [
           "citations",
@@ -224643,6 +225171,15 @@
         ],
         "type": "string",
         "description": "* `suggested` - Suggested\n* `confirmed` - Confirmed\n* `ignored` - Ignored"
+      },
+      "BrandSuggestionOriginEnum": {
+        "enum": [
+          "search_console",
+          "brand_campaign",
+          "project_name"
+        ],
+        "type": "string",
+        "description": "* `search_console` - Search Console\n* `brand_campaign` - Brand campaign\n* `project_name` - Project name"
       },
       "BrandedSegmentEnum": {
         "enum": [
@@ -225490,6 +226027,55 @@
           "has_more",
           "results"
         ]
+      },
+      "BroadcastDelivery": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BroadcastDeliveryModeEnum"
+              }
+            ],
+            "description": "at_once: everyone gets the broadcast when it starts. local_time: each person gets it in the hours and on the days below in their own time zone. Someone already inside those hours gets it right away, everyone else at the next start time. The other fields only apply to local_time.\n\n* `at_once` - Everyone at once\n* `local_time` - In each person's local time"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DaysEnum"
+            },
+            "description": "Weekdays people can get it on. Defaults to Monday to Friday."
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Earliest local time, as 24-hour HH:MM. Send it together with end. Defaults to 09:00. Null for both means any time of day."
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Latest local time, as 24-hour HH:MM. Defaults to 17:00. Earlier than start runs past midnight."
+          },
+          "fallback_timezone": {
+            "type": "string",
+            "description": "IANA time zone for people whose time zone isn't known, such as 'Europe/Berlin'. Defaults to the project's time zone."
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "BroadcastDeliveryModeEnum": {
+        "enum": [
+          "at_once",
+          "local_time"
+        ],
+        "type": "string",
+        "description": "* `at_once` - Everyone at once\n* `local_time` - In each person's local time"
       },
       "BroadcastOption": {
         "type": "object",
@@ -231231,12 +231817,18 @@
               "null"
             ],
             "description": "The live source version this project reflects — pass as expected_current_version_id when publishing an edit. Null before the first publish."
+          },
+          "viewer_is_only_author": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when the requesting user saved every version of this canvas. False when anyone else saved one, when an author is unknown, or when no version is saved. Without a build, the source must not read data or act as the user unless this is true."
           }
         },
         "required": [
           "canvas",
           "current_version_id",
-          "project"
+          "project",
+          "viewer_is_only_author"
         ]
       },
       "CanvasStateEntry": {
@@ -231699,6 +232291,11 @@
             ],
             "description": "The head source project, present only when the canvas has no live build to render (the client-side fallback tier). Null otherwise, and always null for grid canvases."
           },
+          "viewer_is_only_author": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when the requesting user saved every version of this canvas. False when anyone else saved one, when an author is unknown, or when no version is saved. Always false when `source` is null. Without a build, the source must not read data or act as the user unless this is true."
+          },
           "layout": {
             "oneOf": [
               {
@@ -231731,7 +232328,8 @@
           "current_version_id",
           "has_active_build",
           "published_build",
-          "sandbox_document_url"
+          "sandbox_document_url",
+          "viewer_is_only_author"
         ]
       },
       "CapabilityReadiness": {
@@ -245987,6 +246585,94 @@
         "type": "string",
         "description": "* `credentials_rejected` - The database rejected the user or password\n* `pooler_user` - The connection pooler did not accept the user\n* `host_format` - The host or port is not in a form PostHog can use\n* `host_not_allowed` - PostHog does not connect to this host\n* `dns` - The host name did not resolve\n* `unreachable` - The host refused or dropped the connection\n* `timeout` - The connection timed out\n* `ssl` - Encryption or certificate problem\n* `database_not_found` - The database does not exist\n* `no_tables` - The database has no tables to import\n* `server_unavailable` - The server is starting up or has no free connections\n* `ssh_tunnel` - The SSH tunnel failed\n* `other` - A failure with no category"
       },
+      "CreditPool": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque credit pool identifier."
+          },
+          "category": {
+            "type": "string",
+            "description": "Public credit category."
+          },
+          "available": {
+            "type": "string",
+            "description": "Available USD, as a decimal string."
+          },
+          "pending": {
+            "type": "string",
+            "description": "USD being applied to invoices, as a decimal string."
+          },
+          "expires_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Nominal expiry day in UTC."
+          },
+          "expiry_rule": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreditPoolSerializerExpiryRuleEnum"
+              }
+            ],
+            "description": "How the expiry day applies to this pool.\n\n* `utc_day` - Utc Day\n* `startup_period` - Startup Period"
+          },
+          "eligibility_label": {
+            "type": "string",
+            "description": "Short display label for the exact product restrictions."
+          },
+          "restriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CreditRestriction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null means all products."
+          }
+        },
+        "required": [
+          "available",
+          "category",
+          "eligibility_label",
+          "expires_on",
+          "expiry_rule",
+          "id",
+          "pending",
+          "restriction"
+        ]
+      },
+      "CreditPoolSerializerExpiryRuleEnum": {
+        "enum": [
+          "utc_day",
+          "startup_period"
+        ],
+        "type": "string",
+        "description": "* `utc_day` - Utc Day\n* `startup_period` - Startup Period"
+      },
+      "CreditProduct": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Billing product key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Public product name."
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
       "CreditPurchaseCollectionMethodEnum": {
         "enum": [
           "charge_automatically",
@@ -246114,6 +246800,38 @@
         ],
         "type": "string",
         "description": "* `creating` - Creating\n* `processing` - Processing\n* `balance_blocked` - Balance Blocked\n* `amount_blocked` - Amount Blocked\n* `ready` - Ready\n* `closed` - Closed\n* `attention_required` - Attention Required"
+      },
+      "CreditRestriction": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreditRestrictionSerializerKindEnum"
+              }
+            ],
+            "description": "Whether the named products are included or excluded.\n\n* `include` - Include\n* `exclude` - Exclude"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditProduct"
+            },
+            "description": "Exact included or excluded products."
+          }
+        },
+        "required": [
+          "kind",
+          "products"
+        ]
+      },
+      "CreditRestrictionSerializerKindEnum": {
+        "enum": [
+          "include",
+          "exclude"
+        ],
+        "type": "string",
+        "description": "* `include` - Include\n* `exclude` - Exclude"
       },
       "CriticalUpdate": {
         "type": "object",
@@ -246645,6 +247363,36 @@
           "failing_workflow_names",
           "failing_workflows",
           "settled_workflows"
+        ]
+      },
+      "CurrentCampaignMapping": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "type": "string",
+            "description": "Integration key the mapping belongs to"
+          },
+          "integration_display_name": {
+            "type": "string",
+            "description": "Human-readable integration name"
+          },
+          "clean_name": {
+            "type": "string",
+            "description": "Platform campaign the raw values are mapped to"
+          },
+          "raw_campaign_values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Raw utm_campaign values mapped to clean_name"
+          }
+        },
+        "required": [
+          "clean_name",
+          "integration",
+          "integration_display_name",
+          "raw_campaign_values"
         ]
       },
       "CurrentMapping": {
@@ -259657,6 +260405,19 @@
         ],
         "title": "DayItem",
         "type": "object"
+      },
+      "DaysEnum": {
+        "enum": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "type": "string",
+        "description": "* `monday` - Monday\n* `tuesday` - Tuesday\n* `wednesday` - Wednesday\n* `thursday` - Thursday\n* `friday` - Friday\n* `saturday` - Saturday\n* `sunday` - Sunday"
       },
       "DaysOfWeekEnum": {
         "enum": [
@@ -312804,6 +313565,17 @@
             },
             "description": "Ordered action nodes. Exactly one type='trigger' required. Typically one type='exit' too."
           },
+          "delivery": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BroadcastDelivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When each person gets a broadcast: everyone at once, or in each person's local time. Stored as the wait step before the message, so send this instead of adding that step to actions. When you send both, delivery adds a wait that actions left out. It is refused if actions has a different one, or if actions leaves out the wait the broadcast already has and delivery only repeats it. To remove the wait send mode at_once, to keep it send delivery without actions. On update, fields you leave out keep their value. Only broadcasts have it, and it is null for every other workflow. It describes the live steps, so a change staged as a draft shows here once it is published. Changing it on a workflow that is not a broadcast, or to local_time in a project without that feature, is refused."
+          },
           "abort_action": {
             "type": [
               "string",
@@ -313211,6 +313983,16 @@
           "remaining",
           "status"
         ]
+      },
+      "HogFlowBatchJobSendAgain": {
+        "type": "object",
+        "properties": {
+          "variables": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Variable value overrides for the new run. Leave them out to keep the failed run's. An empty object clears them."
+          }
+        }
       },
       "HogFlowBatchJobStateEnum": {
         "enum": [
@@ -314585,6 +315367,17 @@
             },
             "description": "Ordered action nodes. Exactly one type='trigger' required. Typically one type='exit' too."
           },
+          "delivery": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BroadcastDelivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When each person gets a broadcast: everyone at once, or in each person's local time. Stored as the wait step before the message, so send this instead of adding that step to actions. When you send both, delivery adds a wait that actions left out. It is refused if actions has a different one, or if actions leaves out the wait the broadcast already has and delivery only repeats it. To remove the wait send mode at_once, to keep it send delivery without actions. On update, fields you leave out keep their value. Only broadcasts have it, and it is null for every other workflow. It describes the live steps, so a change staged as a draft shows here once it is published. Changing it on a workflow that is not a broadcast, or to local_time in a project without that feature, is refused."
+          },
           "abort_action": {
             "type": [
               "string",
@@ -315181,6 +315974,17 @@
               "$ref": "#/components/schemas/HogFlowAction"
             },
             "description": "Ordered action nodes. Exactly one type='trigger' required. Typically one type='exit' too."
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BroadcastDelivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When each person gets a broadcast: everyone at once, or in each person's local time. Stored as the wait step before the message, so send this instead of adding that step to actions. When you send both, delivery adds a wait that actions left out. It is refused if actions has a different one, or if actions leaves out the wait the broadcast already has and delivery only repeats it. To remove the wait send mode at_once, to keep it send delivery without actions. On update, fields you leave out keep their value. Only broadcasts have it, and it is null for every other workflow. It describes the live steps, so a change staged as a draft shows here once it is published. Changing it on a workflow that is not a broadcast, or to local_time in a project without that feature, is refused."
           },
           "abort_action": {
             "type": [
@@ -332459,6 +333263,47 @@
         "type": "string",
         "description": "* `running` - Reading past tickets\n* `completed` - Read every past ticket"
       },
+      "LedgerCreditBalance": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LedgerCreditBalanceSerializerModeEnum"
+              }
+            ],
+            "description": "Credit balance uses the live ledger.\n\n* `ledger` - Ledger"
+          },
+          "available": {
+            "type": "string",
+            "description": "Currently available USD, as a decimal string."
+          },
+          "pending": {
+            "type": "string",
+            "description": "USD being applied to invoices, as a decimal string."
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditPool"
+            },
+            "description": "Pools with available credit or pending invoice applications."
+          }
+        },
+        "required": [
+          "available",
+          "mode",
+          "pending",
+          "pools"
+        ]
+      },
+      "LedgerCreditBalanceSerializerModeEnum": {
+        "enum": [
+          "ledger"
+        ],
+        "type": "string",
+        "description": "* `ledger` - Ledger"
+      },
       "LeftOutControl": {
         "type": "object",
         "properties": {
@@ -332485,6 +333330,43 @@
           "reason",
           "sentence"
         ]
+      },
+      "LegacyCreditBalance": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegacyCreditBalanceSerializerModeEnum"
+              }
+            ],
+            "description": "Credit balance uses the legacy source.\n\n* `legacy` - Legacy"
+          },
+          "available": {
+            "type": "string",
+            "description": "Existing credit balance in USD, as a decimal string."
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Existing customer-level credit expiry."
+          }
+        },
+        "required": [
+          "available",
+          "expires_at",
+          "mode"
+        ]
+      },
+      "LegacyCreditBalanceSerializerModeEnum": {
+        "enum": [
+          "legacy"
+        ],
+        "type": "string",
+        "description": "* `legacy` - Legacy"
       },
       "LegacyDesktopAccessResponse": {
         "type": "object",
@@ -391026,6 +391908,17 @@
             },
             "description": "Ordered action nodes. Exactly one type='trigger' required. Typically one type='exit' too."
           },
+          "delivery": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BroadcastDelivery"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When each person gets a broadcast: everyone at once, or in each person's local time. Stored as the wait step before the message, so send this instead of adding that step to actions. When you send both, delivery adds a wait that actions left out. It is refused if actions has a different one, or if actions leaves out the wait the broadcast already has and delivery only repeats it. To remove the wait send mode at_once, to keep it send delivery without actions. On update, fields you leave out keep their value. Only broadcasts have it, and it is null for every other workflow. It describes the live steps, so a change staged as a draft shows here once it is published. Changing it on a workflow that is not a broadcast, or to local_time in a project without that feature, is refused."
+          },
           "abort_action": {
             "type": [
               "string",
@@ -402705,7 +403598,11 @@
         "description": "Shape of each item in UserSerializer.pending_invites.",
         "properties": {
           "id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The invite ID, which is enough to accept the invite. Null when the organization enforces two-factor authentication, because only the emailed link can accept those invites."
           },
           "target_email": {
             "type": "string",
@@ -415598,6 +416495,11 @@
             "default": false,
             "description": "Answer from the cache only, stale or not. Never runs or refreshes the query."
           },
+          "interim": {
+            "type": "boolean",
+            "default": false,
+            "description": "When the cached result is stale, send it first on a line with `interim` set, then run the query and send its answer on a second line. With `swr` or `cacheOnly` the stale result is the only line, and has `requested`."
+          },
           "tile": {
             "type": "string",
             "description": "The tile this target belongs to. Only labels the query's run in the query log.",
@@ -416050,6 +416952,19 @@
       "QueryLogTags": {
         "additionalProperties": false,
         "properties": {
+          "canvasRef": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "`<canvas id>:<source version id>` of the canvas that runs this query, if any.",
+            "title": "Canvasref"
+          },
           "name": {
             "anyOf": [
               {
@@ -463887,6 +464802,49 @@
           "reason"
         ]
       },
+      "SavedQueryRenameBlockedConsumer": {
+        "type": "object",
+        "properties": {
+          "consumer_type": {
+            "type": "string",
+            "description": "Registered lineage consumer type that blocks the rename (e.g. insight, notebook, batch_export)."
+          },
+          "consumer_id": {
+            "type": "string",
+            "description": "Primary key of the consumer in its owning product."
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label of the consumer."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "In-app URL to open the consumer, if any."
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Icon key for the consumer, if any."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the rename would change the consumer's results, as a sentence to show the user."
+          }
+        },
+        "required": [
+          "consumer_id",
+          "consumer_type",
+          "icon",
+          "label",
+          "reason",
+          "url"
+        ]
+      },
       "SavedQueryRenameConsumer": {
         "type": "object",
         "properties": {
@@ -463989,6 +464947,17 @@
             },
             "description": "The models that read this model and whose SQL cannot be updated. The rename is refused while any model is blocked."
           },
+          "blocked_consumers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedQueryRenameBlockedConsumer"
+            },
+            "description": "Consumers that read this model through other models and whose results the rename would change. The rename is refused while any consumer is blocked, including one you cannot view."
+          },
+          "has_hidden_blocked_consumers": {
+            "type": "boolean",
+            "description": "True when at least one consumer that you do not have access to view blocks the rename."
+          },
           "joins": {
             "type": "array",
             "items": {
@@ -464014,8 +464983,10 @@
         },
         "required": [
           "blocked",
+          "blocked_consumers",
           "consumers",
           "dependents",
+          "has_hidden_blocked_consumers",
           "has_hidden_consumers",
           "joins",
           "name",
@@ -476307,23 +477278,37 @@
           },
           "event_uuid": {
             "type": "string",
-            "description": "UUID of the event on this line."
+            "description": "UUID of the first event on this line."
+          },
+          "event_uuids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "UUIDs of every event on this line, in time order. A line that joins a run of events cites each of them."
+          },
+          "event_position": {
+            "type": "integer",
+            "description": "Position of the first event of this line among the events the lines cover, starting at 1."
           }
         },
         "required": [
+          "event_position",
           "event_uuid",
+          "event_uuids",
           "line"
         ]
       },
       "SessionTextReadLimitEnum": {
         "enum": [
           "line_limit",
+          "event_limit",
           "starts_before_range",
           "continues_after_range",
           "response_size"
         ],
         "type": "string",
-        "description": "* `line_limit` - Line limit\n* `starts_before_range` - Starts before range\n* `continues_after_range` - Continues after range\n* `response_size` - Response size"
+        "description": "* `line_limit` - Line limit\n* `event_limit` - Event limit\n* `starts_before_range` - Starts before range\n* `continues_after_range` - Continues after range\n* `response_size` - Response size"
       },
       "SessionTextReadStatusEnum": {
         "enum": [
@@ -476332,6 +477317,26 @@
         ],
         "type": "string",
         "description": "* `complete` - Complete\n* `partial` - Partial"
+      },
+      "SessionTextRenderer": {
+        "type": "object",
+        "properties": {
+          "compact_repeats": {
+            "type": "boolean",
+            "description": "Whether adjacent equivalent events share one line, shown as `×N`. Always false in version 1."
+          },
+          "repeat_max_gap_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Most seconds between two events of one run. Null in version 1."
+          }
+        },
+        "required": [
+          "compact_repeats",
+          "repeat_max_gap_seconds"
+        ]
       },
       "SessionTextResponse": {
         "type": "object",
@@ -476353,7 +477358,7 @@
             "items": {
               "$ref": "#/components/schemas/SessionTextReadLimitEnum"
             },
-            "description": "Why the text is partial: `line_limit` (more events than `max_lines`), `starts_before_range` and `continues_after_range` (the session has events outside the range), `response_size` (lines dropped to fit `bounds.max_text_bytes`)."
+            "description": "Why the text is partial: `line_limit` (more lines than `max_lines`), `event_limit` (a compacted read its most events for `max_lines`), `starts_before_range` and `continues_after_range` (the session has events outside the range), `response_size` (lines dropped to fit `bounds.max_text_bytes`)."
           },
           "provisional": {
             "type": "boolean",
@@ -476361,7 +477366,7 @@
           },
           "session_text": {
             "type": "string",
-            "description": "The `$session_text`: a header line of session context, a blank line, then one numbered line per event. Untrusted data."
+            "description": "The `$session_text`: a header line of session context, a blank line, then numbered lines. Each line is one event, or from version 2 a run of equivalent events marked `×N`. Untrusted data."
           },
           "lines": {
             "type": "array",
@@ -476418,11 +477423,19 @@
           },
           "renderer_version": {
             "type": "integer",
-            "description": "Version of the line format."
+            "description": "Version of the line format that rendered the text."
+          },
+          "renderer_settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionTextRenderer"
+              }
+            ],
+            "description": "The settings that rendered the text, to repeat the reading."
           },
           "property_policy_version": {
             "type": "integer",
-            "description": "Version of the rules for which values show."
+            "description": "Version of the rules for which values show: 1 for renderer versions 1 and 2, 2 for version 3."
           },
           "bounds": {
             "allOf": [
@@ -476448,6 +477461,7 @@
           "lines",
           "property_policy_version",
           "provisional",
+          "renderer_settings",
           "renderer_version",
           "session_id",
           "session_text",
@@ -505772,6 +506786,18 @@
               }
             ],
             "description": "Which field to match campaigns on per integration type, campaign_name or campaign_id. Manual mappings in campaign_name_mappings still take precedence."
+          },
+          "brand_names": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Brand names that marketing recommendations treat as brand searches, replacing the brand read from the Search Console domain. Null or an empty list uses the domain. Save each name the way people search it, such as \"Acme\" and not \"acme.com\". Matched as whole words, joined or not, ignoring case, accents and punctuation. Each name needs at least 2 letters or numbers.",
+            "maxItems": 20
           }
         }
       },
@@ -524775,6 +525801,103 @@
           "total_spend_at_risk"
         ]
       },
+      "UtmCampaignMappingAdd": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UtmMappingIntegrationEnum"
+              }
+            ],
+            "description": "Ad platform the campaign runs on\n\n* `amazon_ads` - Amazon Ads\n* `apple_ads` - Apple Ads\n* `openai_ads` - OpenAI Ads\n* `rokt_ads` - Rokt Ads\n* `twitter_ads` - X Ads\n* `google_ads` - Google Ads\n* `meta_ads` - Meta Ads\n* `bing_ads` - Bing Ads\n* `linkedin_ads` - LinkedIn Ads\n* `reddit_ads` - Reddit Ads\n* `pinterest_ads` - Pinterest Ads\n* `snapchat_ads` - Snapchat Ads\n* `tiktok_ads` - TikTok Ads"
+          },
+          "clean_name": {
+            "type": "string",
+            "description": "The campaign as the ad platform reports it. Its campaign ID instead when the project matches this integration on campaign_id.",
+            "maxLength": 1000
+          },
+          "raw_campaign_values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "description": "utm_campaign values, exactly as they appear on events",
+            "maxItems": 100,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "clean_name",
+          "integration",
+          "raw_campaign_values"
+        ]
+      },
+      "UtmCampaignMappingWrite": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UtmMappingIntegrationEnum"
+              }
+            ],
+            "description": "Ad platform the campaign runs on\n\n* `amazon_ads` - Amazon Ads\n* `apple_ads` - Apple Ads\n* `openai_ads` - OpenAI Ads\n* `rokt_ads` - Rokt Ads\n* `twitter_ads` - X Ads\n* `google_ads` - Google Ads\n* `meta_ads` - Meta Ads\n* `bing_ads` - Bing Ads\n* `linkedin_ads` - LinkedIn Ads\n* `reddit_ads` - Reddit Ads\n* `pinterest_ads` - Pinterest Ads\n* `snapchat_ads` - Snapchat Ads\n* `tiktok_ads` - TikTok Ads"
+          },
+          "clean_name": {
+            "type": "string",
+            "description": "The campaign as the ad platform reports it. Its campaign ID instead when the project matches this integration on campaign_id."
+          },
+          "raw_campaign_values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "utm_campaign values, exactly as they appear on events",
+            "maxItems": 100,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "clean_name",
+          "integration",
+          "raw_campaign_values"
+        ]
+      },
+      "UtmCampaignMappingWriteResponse": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "type": "string",
+            "description": "Integration key the campaign belongs to"
+          },
+          "clean_name": {
+            "type": "string",
+            "description": "Platform campaign the raw values are mapped to"
+          },
+          "changed_campaign_values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values this request added or removed. Values already in the requested state are left out, so an empty list means nothing changed. To undo, send exactly these values to the opposite endpoint. A removed value that a new add would reject can't be put back that way."
+          },
+          "current_campaign_values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every utm_campaign value mapped to clean_name after the request"
+          }
+        },
+        "required": [
+          "changed_campaign_values",
+          "clean_name",
+          "current_campaign_values",
+          "integration"
+        ]
+      },
       "UtmEvent": {
         "type": "object",
         "properties": {
@@ -524903,6 +526026,25 @@
         "type": "string",
         "description": "* `not_linked` - not_linked\n* `name_collision` - name_collision\n* `no_tagged_events` - no_tagged_events\n* `unknown_source` - unknown_source\n* `missing_source` - missing_source"
       },
+      "UtmMappingIntegrationEnum": {
+        "enum": [
+          "amazon_ads",
+          "apple_ads",
+          "openai_ads",
+          "rokt_ads",
+          "twitter_ads",
+          "google_ads",
+          "meta_ads",
+          "bing_ads",
+          "linkedin_ads",
+          "reddit_ads",
+          "pinterest_ads",
+          "snapchat_ads",
+          "tiktok_ads"
+        ],
+        "type": "string",
+        "description": "* `amazon_ads` - Amazon Ads\n* `apple_ads` - Apple Ads\n* `openai_ads` - OpenAI Ads\n* `rokt_ads` - Rokt Ads\n* `twitter_ads` - X Ads\n* `google_ads` - Google Ads\n* `meta_ads` - Meta Ads\n* `bing_ads` - Bing Ads\n* `linkedin_ads` - LinkedIn Ads\n* `reddit_ads` - Reddit Ads\n* `pinterest_ads` - Pinterest Ads\n* `snapchat_ads` - Snapchat Ads\n* `tiktok_ads` - TikTok Ads"
+      },
       "UtmMappingSuggestionsResponse": {
         "type": "object",
         "properties": {
@@ -524941,6 +526083,13 @@
             },
             "description": "Mappings already in effect (canonical + team_custom)"
           },
+          "current_campaign_mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrentCampaignMapping"
+            },
+            "description": "campaign_name_mappings entries the project has saved"
+          },
           "total_unmatched_events_in_window": {
             "type": "integer",
             "description": "Total events with an unmatched utm_source"
@@ -524963,6 +526112,7 @@
         },
         "required": [
           "campaign_suggestions",
+          "current_campaign_mappings",
           "current_mappings",
           "full_utm_source_catalogue",
           "lookback_days_used",
@@ -524971,6 +526121,87 @@
           "source_suggestions",
           "total_events_with_utm_in_window",
           "total_unmatched_events_in_window"
+        ]
+      },
+      "UtmSourceMappingAdd": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UtmMappingIntegrationEnum"
+              }
+            ],
+            "description": "Ad platform the utm_source values belong to\n\n* `amazon_ads` - Amazon Ads\n* `apple_ads` - Apple Ads\n* `openai_ads` - OpenAI Ads\n* `rokt_ads` - Rokt Ads\n* `twitter_ads` - X Ads\n* `google_ads` - Google Ads\n* `meta_ads` - Meta Ads\n* `bing_ads` - Bing Ads\n* `linkedin_ads` - LinkedIn Ads\n* `reddit_ads` - Reddit Ads\n* `pinterest_ads` - Pinterest Ads\n* `snapchat_ads` - Snapchat Ads\n* `tiktok_ads` - TikTok Ads"
+          },
+          "raw_utm_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "description": "utm_source values, exactly as they appear on events",
+            "maxItems": 100,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "integration",
+          "raw_utm_sources"
+        ]
+      },
+      "UtmSourceMappingWrite": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UtmMappingIntegrationEnum"
+              }
+            ],
+            "description": "Ad platform the utm_source values belong to\n\n* `amazon_ads` - Amazon Ads\n* `apple_ads` - Apple Ads\n* `openai_ads` - OpenAI Ads\n* `rokt_ads` - Rokt Ads\n* `twitter_ads` - X Ads\n* `google_ads` - Google Ads\n* `meta_ads` - Meta Ads\n* `bing_ads` - Bing Ads\n* `linkedin_ads` - LinkedIn Ads\n* `reddit_ads` - Reddit Ads\n* `pinterest_ads` - Pinterest Ads\n* `snapchat_ads` - Snapchat Ads\n* `tiktok_ads` - TikTok Ads"
+          },
+          "raw_utm_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "utm_source values, exactly as they appear on events",
+            "maxItems": 100,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "integration",
+          "raw_utm_sources"
+        ]
+      },
+      "UtmSourceMappingWriteResponse": {
+        "type": "object",
+        "properties": {
+          "integration": {
+            "type": "string",
+            "description": "Integration key the values belong to"
+          },
+          "changed_utm_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values this request added or removed. Values already in the requested state are left out, so an empty list means nothing changed. To undo, send exactly these values to the opposite endpoint. A removed value that a new add would reject can't be put back that way."
+          },
+          "current_utm_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every custom utm_source mapped to this integration after the request"
+          }
+        },
+        "required": [
+          "changed_utm_sources",
+          "current_utm_sources",
+          "integration"
         ]
       },
       "ValidatePipelineRequest": {
