@@ -16784,6 +16784,135 @@
         ]
       }
     },
+    "/api/projects/{project_id}/aeo_actions/": {
+      "get": {
+        "operationId": "aeo_actions_list",
+        "description": "Lists the project's actions, newest first: own pages that AI answers cite less while they cite a named competitor more, with the evidence stored when each was raised, and its outcome once measured. Returns at most 100.",
+        "summary": "List AEO actions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "open",
+                "in_progress",
+                "done",
+                "dismissed"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only list actions with this status. All statuses when left out.\n\n* `open` - To do\n* `in_progress` - In progress\n* `done` - Done\n* `dismissed` - Dismissed"
+          }
+        ],
+        "tags": [
+          "web_analytics",
+          "aeo_actions"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "web_analytics:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AEOAction"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "web_analytics",
+          "aeo"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/aeo_actions/{id}/": {
+      "patch": {
+        "operationId": "aeo_actions_partial_update",
+        "description": "Moves an action to open, in_progress, done or dismissed. The outcome of a done action is measured once the 14 days after it have passed. Fails with 409 when reopening an action whose page already has another active action.",
+        "summary": "Update an AEO action's status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "web_analytics",
+          "aeo_actions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAEOActionUpdateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAEOActionUpdateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedAEOActionUpdateRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "web_analytics:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AEOAction"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "The project has no such action."
+          },
+          "409": {
+            "description": "The page already has another action to do or in progress."
+          }
+        },
+        "x-product": [
+          "web_analytics",
+          "aeo"
+        ]
+      }
+    },
     "/api/projects/{project_id}/aeo_brands/": {
       "get": {
         "operationId": "aeo_brands_list",
@@ -92398,7 +92527,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "group:read"
+              "group:read",
+              "person:read"
             ]
           }
         ],
@@ -116358,6 +116488,65 @@
         ]
       }
     },
+    "/api/projects/{project_id}/marketing_analytics_conversions/query/": {
+      "post": {
+        "operationId": "marketing_analytics_conversions_list",
+        "description": "Returns the individual conversions of an event or action conversion goal in a date range, newest first, each with the person who converted and the session it happened in. Counts the same conversions as the Marketing analytics dashboard when the project's attribution window is longer than zero days, before attribution.",
+        "summary": "List the conversions of a goal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "marketing_analytics_conversions"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversionsListRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversionsListRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversionsListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "marketing_analytics:read",
+              "person:read",
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversionsListResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "marketing_analytics"
+        ]
+      }
+    },
     "/api/projects/{project_id}/marketing_analytics_recommendation_resolutions/": {
       "post": {
         "operationId": "marketing_analytics_recommendation_resolutions_create",
@@ -138597,6 +138786,429 @@
         ]
       }
     },
+    "/api/projects/{project_id}/session_project_rules/": {
+      "get": {
+        "operationId": "session_project_rules_list",
+        "description": "The latest and active revisions of the project rules, with recent history.",
+        "summary": "Read project rules for session text",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectRulesState"
+                  }
+                }
+              }
+            },
+            "description": "The project rules state."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_project_rules/{number}/": {
+      "get": {
+        "operationId": "session_project_rules_retrieve",
+        "summary": "Read one revision of project rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The revision number.",
+            "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRulesRevision"
+                }
+              }
+            },
+            "description": "The revision with its rules."
+          },
+          "404": {
+            "description": "No revision with this number."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_project_rules/activate/": {
+      "post": {
+        "operationId": "session_project_rules_activate_create",
+        "summary": "Activate a revision of project rules",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesActivateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesActivateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesActivateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "project:write",
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRulesState"
+                }
+              }
+            },
+            "description": "The updated project rules state."
+          },
+          "403": {
+            "description": "Activation needs project admin access."
+          },
+          "404": {
+            "description": "No revision with this number."
+          },
+          "409": {
+            "description": "The active revision changed since you read it."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_project_rules/evaluate/": {
+      "post": {
+        "operationId": "session_project_rules_evaluate_create",
+        "description": "Count how proposed rules change up to 20 sessions against generic and active readings.",
+        "summary": "Evaluate project rules for session text",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesEvaluateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesEvaluateRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRulesEvaluation"
+                }
+              }
+            },
+            "description": "Counts, without text."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid rules, range or session IDs."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_project_rules/preview/": {
+      "post": {
+        "operationId": "session_project_rules_preview_create",
+        "description": "Compare the same session with no rules, active project rules and proposed rules. Saves nothing.",
+        "summary": "Preview project rules for session text",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesPreviewRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesPreviewRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRulesPreview"
+                }
+              }
+            },
+            "description": "The aligned readings."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid rules, range or session ID."
+          },
+          "404": {
+            "description": "No visible event of the session is in the range."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_project_rules/revisions/": {
+      "post": {
+        "operationId": "session_project_rules_revisions_create",
+        "summary": "Save a revision of project rules",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesSaveRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesSaveRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "project:write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRulesRevision"
+                }
+              }
+            },
+            "description": "The saved revision."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The rules are not valid."
+          },
+          "409": {
+            "description": "A newer revision exists. Read the state again and merge."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/session_project_rules/rollback/": {
+      "post": {
+        "operationId": "session_project_rules_rollback_create",
+        "summary": "Roll back project rules for session text",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "session_project_rules"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesRollbackRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesRollbackRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRulesRollbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "project:write",
+              "query:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRulesState"
+                }
+              }
+            },
+            "description": "The updated project rules state."
+          },
+          "403": {
+            "description": "Rollback needs project admin access."
+          },
+          "409": {
+            "description": "The active revision changed since you read it, or nothing to undo."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
     "/api/projects/{project_id}/session_recording_playlists/": {
       "get": {
         "operationId": "session_recording_playlists_list",
@@ -140199,6 +140811,20 @@
           },
           {
             "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "query",
+            "name": "project_rules",
+            "schema": {
+              "enum": [
+                "generic",
+                "active"
+              ],
+              "type": "string",
+              "default": "generic",
+              "minLength": 1
+            },
+            "description": "`generic` (the default) uses the renderer without project rules. `active` applies the active revision of project rules to label matching events. If no revision is active, the text stays generic. Omit `renderer_version` to use the version pinned by the active revision.\n\n* `generic` - Generic\n* `active` - Active"
           },
           {
             "in": "query",
@@ -144038,7 +144664,7 @@
     "/api/projects/{project_id}/signals/reports/{id}/actions/": {
       "get": {
         "operationId": "signals_reports_actions_list",
-        "description": "List the actions on this report that start an agent run, read from the report's current state. `get_it_merged` is available only while the report has an open, approved pull request. `make_it_green` is available only while CI fails on the report's open pull request, or while it conflicts with its base branch. `resolve_conflicts` is available only while the report's open pull request conflicts with its base branch. `implement` is available only while the report is ready and actionable, or waiting on input, has no pull request, is not a plan, has no implementation run in progress, and nobody else holds its claim. `recommended_action` is listed only when the report recommends an action. A `pull_request` action has the gates of `implement`. Any other kind is available only while the report is ready and actionable, or waiting on input, is not already addressed, has no pull request, and has no implementation run in progress. `suggested_prompt` has one entry per prompt the report suggests. Start one with the run endpoint.",
+        "description": "List the actions on this report that start an agent run, read from the report's current state. `get_it_merged` is available only while the report has an open, approved pull request. `make_it_green` is available only while CI fails on the report's open pull request, or while it conflicts with its base branch. `resolve_conflicts` is available only while the report's open pull request conflicts with its base branch. `fix_review_blockers` is available while the report has an open pull request, whatever its CI or approval state. `implement` is available only while the report is ready and actionable, or waiting on input, has no pull request, is not a plan, has no implementation run in progress, and nobody else holds its claim. `recommended_action` is listed only when the report recommends an action. A `pull_request` action has the gates of `implement`. Any other kind is available only while the report is ready and actionable, or waiting on input, is not already addressed, has no pull request, and has no implementation run in progress. `suggested_prompt` has one entry per prompt the report suggests. Start one with the run endpoint.",
         "summary": "List the report actions that start an agent run",
         "parameters": [
           {
@@ -184009,12 +184635,13 @@
                 "certify",
                 "deprecate",
                 "materialize",
-                "unmaterialize"
+                "unmaterialize",
+                "create_metric"
               ],
               "type": "string",
               "minLength": 1
             },
-            "description": "Only return suggestions of this kind.\n\n* `certify` - Certify\n* `deprecate` - Deprecate\n* `materialize` - Materialize\n* `unmaterialize` - Unmaterialize"
+            "description": "Only return suggestions of this kind.\n\n* `certify` - Certify\n* `deprecate` - Deprecate\n* `materialize` - Materialize\n* `unmaterialize` - Unmaterialize\n* `create_metric` - Create metric"
           },
           {
             "name": "limit",
@@ -184061,7 +184688,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Only return suggestions about the view or table with this ID."
+            "description": "Only return suggestions about the view, table or metric draft with this ID."
           },
           {
             "in": "query",
@@ -184074,7 +184701,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Only return the kinds of suggestions this page shows. models: materialize, stop materializing and view deprecations. catalog: certify and deprecate.\n\n* `models` - Models\n* `catalog` - Data catalog"
+            "description": "Only return the kinds of suggestions this page shows. models: materialize, stop materializing and view deprecations. catalog: certify, deprecate and create_metric.\n\n* `models` - Models\n* `catalog` - Data catalog"
           }
         ],
         "tags": [
@@ -191676,6 +192303,7 @@
     "/api/user/toolbar_entitlements/": {
       "get": {
         "operationId": "user_toolbar_entitlements_retrieve",
+        "description": "Deprecated: the browser extension's `/api/projects/:id/extension/context/` returns the same entitlements.\n\nThe floating toolbar and older versions of the extension still call this. Remove it when neither is in use.",
         "tags": [
           "user",
           "user"
@@ -194212,6 +194840,259 @@
   },
   "components": {
     "schemas": {
+      "AEOAction": {
+        "type": "object",
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AEOActionSeries"
+            },
+            "description": "The series the evidence and the outcome count: each prompt as one engine answers it, among those that answered in both windows and cited the page in either."
+          },
+          "id": {
+            "type": "string",
+            "description": "Action id."
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AEOActionKindEnum"
+              }
+            ],
+            "description": "The rule that raised the action.\n\n* `page_losing_to_competitor` - Page losing citations to a competitor"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AEOActionStatusEnum"
+              }
+            ],
+            "description": "open (to do), in_progress, done or dismissed.\n\n* `open` - To do\n* `in_progress` - In progress\n* `done` - Done\n* `dismissed` - Dismissed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the action was raised."
+          },
+          "status_changed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a person last changed the status. Null until then."
+          },
+          "done_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a person marked it done. The outcome window starts the next day."
+          },
+          "page_url": {
+            "type": "string",
+            "description": "The project's page that answers cite less, without tracking parameters."
+          },
+          "competitor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The competitor brand's id. Null once the brand left the catalog."
+          },
+          "competitor_name": {
+            "type": "string",
+            "description": "The competitor's name when the action was raised."
+          },
+          "competitor_domain": {
+            "type": "string",
+            "description": "The competitor's domain when the action was raised."
+          },
+          "competitor_url": {
+            "type": "string",
+            "description": "The competitor's page that the same answers cite most in the window. Empty when no single page stood out."
+          },
+          "window_from": {
+            "type": "string",
+            "format": "date",
+            "description": "First day of the 14-day window, in the project's timezone."
+          },
+          "window_to": {
+            "type": "string",
+            "format": "date",
+            "description": "Last day of the window. The previous window is as long and ends the day before it starts."
+          },
+          "answers": {
+            "type": "integer",
+            "description": "Answered web-search checks of the series in the window."
+          },
+          "previous_answers": {
+            "type": "integer",
+            "description": "The same, in the previous window."
+          },
+          "page_rate": {
+            "type": "number",
+            "format": "double",
+            "description": "The page's share in the window. Share (0-1) of the answers that cite it: the mean over the series of each series' share."
+          },
+          "previous_page_rate": {
+            "type": "number",
+            "format": "double",
+            "description": "The page's share in the previous window."
+          },
+          "competitor_rate": {
+            "type": "number",
+            "format": "double",
+            "description": "The competitor's share in the window. Share (0-1) of the answers that cite it: the mean over the series of each series' share."
+          },
+          "previous_competitor_rate": {
+            "type": "number",
+            "format": "double",
+            "description": "The competitor's share in the previous window."
+          },
+          "gsc_impressions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Google Search Console impressions of the page over the 28 days ending with the window. Null without a synced source."
+          },
+          "gsc_clicks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Google Search Console clicks over the same days. Null without a synced source."
+          },
+          "gsc_position": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Average Google position over the same days, weighted by impressions. Null without a synced source."
+          },
+          "outcome_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "First day of the outcome window. Null until the outcome is measured."
+          },
+          "outcome_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Last day of the outcome window. Null until the outcome is measured."
+          },
+          "outcome_answers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Answered checks of the series in the outcome window. Null until measured. Set with null rates when fewer than 5."
+          },
+          "outcome_page_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The page's share in the outcome window. Null until measured, and when the window had fewer than 5 answers."
+          },
+          "outcome_competitor_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The competitor's share in the outcome window. Null until measured, without the competitor, and with fewer than 5 answers."
+          },
+          "outcome_measured_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the outcome was measured. Null until then."
+          }
+        },
+        "required": [
+          "answers",
+          "competitor_domain",
+          "competitor_id",
+          "competitor_name",
+          "competitor_rate",
+          "competitor_url",
+          "created_at",
+          "done_at",
+          "gsc_clicks",
+          "gsc_impressions",
+          "gsc_position",
+          "id",
+          "kind",
+          "outcome_answers",
+          "outcome_competitor_rate",
+          "outcome_from",
+          "outcome_measured_at",
+          "outcome_page_rate",
+          "outcome_to",
+          "page_rate",
+          "page_url",
+          "previous_answers",
+          "previous_competitor_rate",
+          "previous_page_rate",
+          "series",
+          "status",
+          "status_changed_at",
+          "window_from",
+          "window_to"
+        ]
+      },
+      "AEOActionKindEnum": {
+        "enum": [
+          "page_losing_to_competitor"
+        ],
+        "type": "string",
+        "description": "* `page_losing_to_competitor` - Page losing citations to a competitor"
+      },
+      "AEOActionSeries": {
+        "type": "object",
+        "properties": {
+          "prompt_id": {
+            "type": "string",
+            "description": "The prompt's id."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "The prompt's current text. Empty once the prompt is deleted."
+          },
+          "engine": {
+            "type": "string",
+            "description": "The answer engine."
+          }
+        },
+        "required": [
+          "engine",
+          "prompt",
+          "prompt_id"
+        ]
+      },
+      "AEOActionStatusEnum": {
+        "enum": [
+          "open",
+          "in_progress",
+          "done",
+          "dismissed"
+        ],
+        "type": "string",
+        "description": "* `open` - To do\n* `in_progress` - In progress\n* `done` - Done\n* `dismissed` - Dismissed"
+      },
       "AEOAnswerBrand": {
         "type": "object",
         "properties": {
@@ -198893,6 +199774,11 @@
           "mark_deprecated": {
             "type": "boolean",
             "description": "Deprecate only: false to stop a materialized view's refreshes and delete its stored table without marking it deprecated in the data catalog. If the view is still unread 30 days later, the deprecate suggestion is shown again. Refused with a 400 when the view is not materialized, or with keep_materialized or delete_view. Refused with a 409 when another view, a sync, a destination or a workflow reads it, or when it reads a direct-connection source."
+          },
+          "metric_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Create metric only, and required for it: ID of the metric created from the draft. Create the metric in the data catalog first. Accepting records the metric and creates nothing."
           }
         }
       },
@@ -213441,7 +214327,7 @@
               "integer",
               "null"
             ],
-            "description": "ID of the user to assign. They must be able to accept the suggestion: edit access to the view or table, and to the data catalog for certify and deprecate suggestions. Null removes the assignee. The assignee gets a notification unless they assign themselves."
+            "description": "ID of the user to assign. They must be able to accept the suggestion: edit access to the view or table, and to the data catalog for certify, deprecate and create_metric suggestions. Null removes the assignee. The assignee gets a notification unless they assign themselves."
           }
         },
         "required": [
@@ -243494,6 +244380,56 @@
         "title": "ConversationsTicketSignalExtra",
         "type": "object"
       },
+      "Conversion": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the conversion happened."
+          },
+          "person_id": {
+            "type": "string",
+            "description": "The ID of the person who converted."
+          },
+          "person_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person's display name. Null when the person has none or no longer exists."
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The session the conversion happened in. Null when the event has none, or when the API key lacks the `session_recording:read` scope. A session might not have a recording."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "What the conversion adds to the goal: 1 for goals that count events, and the amount in the project's base currency for goals that sum a property. For goals that count unique people, compare `totals.persons` with the dashboard instead."
+          },
+          "utm_source": {
+            "type": "string",
+            "description": "The conversion event's own UTM source. Empty when the event has none."
+          },
+          "utm_campaign": {
+            "type": "string",
+            "description": "The conversion event's own UTM campaign. Empty when the event has none."
+          }
+        },
+        "required": [
+          "person_display_name",
+          "person_id",
+          "session_id",
+          "timestamp",
+          "utm_campaign",
+          "utm_source",
+          "value"
+        ]
+      },
       "ConversionCandidate": {
         "additionalProperties": false,
         "properties": {
@@ -245493,6 +246429,110 @@
           "has_more",
           "preparing",
           "session_ids"
+        ]
+      },
+      "ConversionTotals": {
+        "type": "object",
+        "properties": {
+          "conversions": {
+            "type": "integer",
+            "description": "How many conversions the goal has in the date range."
+          },
+          "persons": {
+            "type": "integer",
+            "description": "How many different people converted in the date range."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "The sum of `value` over every conversion in the date range."
+          }
+        },
+        "required": [
+          "conversions",
+          "persons",
+          "value"
+        ]
+      },
+      "ConversionsListRequest": {
+        "type": "object",
+        "properties": {
+          "client_query_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unique query ID for tracing this request in query logs."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarketingAnalyticsTableQuery"
+              }
+            ],
+            "description": "A Marketing analytics table query. Its date range and test account filter select the conversions; its selected columns, draft goal and drill-down level are ignored."
+          },
+          "goal_id": {
+            "type": "string",
+            "description": "The ID of the conversion goal to list conversions for."
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `next` value of the previous page. Omit it for the first page.",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1,
+            "default": 50,
+            "description": "How many conversions to return."
+          }
+        },
+        "required": [
+          "goal_id",
+          "source"
+        ]
+      },
+      "ConversionsListResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Conversion"
+            },
+            "description": "Conversions, newest first."
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass this as `after` to get the next page. Null on the last page."
+          },
+          "totals": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConversionTotals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Totals for the whole date range. Returned with the first page only."
+          },
+          "preparing": {
+            "type": "boolean",
+            "description": "Whether the conversion data is still being prepared. Retry in a moment when true."
+          }
+        },
+        "required": [
+          "next",
+          "preparing",
+          "results",
+          "totals"
         ]
       },
       "CookielessServerHashModeEnum": {
@@ -341934,7 +342974,7 @@
               "null"
             ],
             "readOnly": true,
-            "description": "LLM-generated one-sentence summary of what agents are trying to do with this MCP server, derived from the most recent recorded $mcp_intents across all sessions. Null when the project has no recorded intents yet."
+            "description": "LLM-generated one-sentence summary of what agents are trying to do with this MCP server, derived from the most recent recorded $mcp_intents across all sessions. Null when the project has no recorded intents yet, or when property access rules hide $mcp_intent from the caller."
           },
           "intent_count": {
             "type": "integer",
@@ -343875,7 +344915,7 @@
           "intent": {
             "type": "string",
             "readOnly": true,
-            "description": "LLM-generated summary (at most two sentences) of the agent's overall goal for the session."
+            "description": "LLM-generated summary (at most two sentences) of the agent's overall goal for the session, or a message saying so when property access rules hide $mcp_intent from the caller."
           }
         },
         "required": [
@@ -384121,6 +385161,19 @@
         "title": "PassRateSummary",
         "type": "object"
       },
+      "PatchedAEOActionUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AEOActionStatusEnum"
+              }
+            ],
+            "description": "The new status. done starts the outcome window the next day; moving an action out of done clears its outcome.\n\n* `open` - To do\n* `in_progress` - In progress\n* `done` - Done\n* `dismissed` - Dismissed"
+          }
+        }
+      },
       "PatchedAEOBrandUpdateRequest": {
         "type": "object",
         "properties": {
@@ -411876,6 +412929,829 @@
           "sections"
         ]
       },
+      "ProjectRuleCount": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "description": "Rule ID."
+          },
+          "events": {
+            "type": "integer",
+            "description": "Events that the rule renamed."
+          }
+        },
+        "required": [
+          "events",
+          "rule"
+        ]
+      },
+      "ProjectRulesActivateRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Revision to make active, or null to read generic text."
+          },
+          "expected_active_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "The revision that is active now, from the project rules state, or null when the project reads generic text. The write fails with 409 when another change happened since, so read the state again and retry."
+          }
+        },
+        "required": [
+          "expected_active_revision",
+          "revision"
+        ]
+      },
+      "ProjectRulesActivation": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "description": "Order of the change, starting at 1. The highest is the current state."
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesChangeKindEnum"
+              }
+            ],
+            "description": "Activation or rollback.\n\n* `activate` - Activate\n* `rollback` - Rollback"
+          },
+          "revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Revision made active, or null for generic text."
+          },
+          "created_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesAuthor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who made the change."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the change happened."
+          }
+        },
+        "required": [
+          "created_at",
+          "created_by",
+          "kind",
+          "revision",
+          "sequence"
+        ]
+      },
+      "ProjectRulesAuthor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "User ID."
+          },
+          "uuid": {
+            "type": "string",
+            "description": "User UUID."
+          },
+          "first_name": {
+            "type": "string",
+            "description": "First name."
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Last name."
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address."
+          }
+        },
+        "required": [
+          "email",
+          "first_name",
+          "id",
+          "last_name",
+          "uuid"
+        ]
+      },
+      "ProjectRulesChange": {
+        "type": "object",
+        "properties": {
+          "event_uuids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The events of this segment, in time order, which every reading cites."
+          },
+          "generic": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesPreviewLine"
+            },
+            "description": "The lines of the generic reading for these events."
+          },
+          "active": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesPreviewLine"
+            },
+            "description": "Lines rendered with active project rules. Empty when no revision is active."
+          },
+          "proposed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesPreviewLine"
+            },
+            "description": "The lines of the proposed rules for these events."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "IDs of the rules that renamed these events."
+          },
+          "fallbacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesFallbackEnum"
+            },
+            "description": "Why events of this segment that have rules kept the generic line: `no_rule_matched`, `property_missing` (a property that the rules read is missing or hidden from you) or `ambiguous` (more than one rule matched)."
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "Whether the proposed lines differ from the generic or active ones."
+          }
+        },
+        "required": [
+          "active",
+          "changed",
+          "event_uuids",
+          "fallbacks",
+          "generic",
+          "proposed",
+          "rules"
+        ]
+      },
+      "ProjectRulesChangeKindEnum": {
+        "enum": [
+          "activate",
+          "rollback"
+        ],
+        "type": "string",
+        "description": "* `activate` - Activate\n* `rollback` - Rollback"
+      },
+      "ProjectRulesComparison": {
+        "type": "object",
+        "properties": {
+          "coverage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesCoverage"
+              }
+            ],
+            "description": "Whether the readings cover the same events."
+          },
+          "generic_lines": {
+            "type": "integer",
+            "description": "Lines of the generic reading."
+          },
+          "active_lines": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Lines of the active reading, if any."
+          },
+          "proposed_lines": {
+            "type": "integer",
+            "description": "Lines of the proposed reading."
+          },
+          "changed_segments": {
+            "type": "integer",
+            "description": "Aligned segments whose proposed lines differ."
+          },
+          "rule_matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRuleCount"
+            },
+            "description": "Events that each rule renamed, in rule order."
+          },
+          "unused_rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Rules that renamed no event."
+          },
+          "fallbacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesFallbackCount"
+            },
+            "description": "Events that kept the generic line, by reason."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesChange"
+            },
+            "description": "Segments that changed or have fallbacks, at most 100. Empty in an evaluation."
+          },
+          "changes_truncated": {
+            "type": "boolean",
+            "description": "Whether more segments than `changes` holds exist."
+          }
+        },
+        "required": [
+          "active_lines",
+          "changed_segments",
+          "changes",
+          "changes_truncated",
+          "coverage",
+          "fallbacks",
+          "generic_lines",
+          "proposed_lines",
+          "rule_matches",
+          "unused_rules"
+        ]
+      },
+      "ProjectRulesCoverage": {
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "Every reading cites the same events in the same order. False when a line or event limit cut one."
+          },
+          "compared_events": {
+            "type": "integer",
+            "description": "Leading events that every reading cites and that align."
+          },
+          "generic_events": {
+            "type": "integer",
+            "description": "Events that the generic reading cites."
+          },
+          "active_events": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Events that the active reading cites, or null when none is active."
+          },
+          "proposed_events": {
+            "type": "integer",
+            "description": "Events that the proposed reading cites."
+          }
+        },
+        "required": [
+          "active_events",
+          "compared_events",
+          "complete",
+          "generic_events",
+          "proposed_events"
+        ]
+      },
+      "ProjectRulesEvaluateRequest": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "A saved revision to try instead of `rules`. Pass one of the two."
+          },
+          "session_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "1 to 20 distinct `$session_id` values, read over the same range.",
+            "maxItems": 20,
+            "minItems": 1
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the range that every session is read over."
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the range, at most 24 hours after `date_from`."
+          },
+          "max_lines": {
+            "type": "integer",
+            "maximum": 500,
+            "minimum": 1,
+            "default": 200,
+            "description": "Most lines of each reading, between 1 and 500."
+          }
+        },
+        "required": [
+          "date_from",
+          "date_to",
+          "session_ids"
+        ]
+      },
+      "ProjectRulesEvaluation": {
+        "type": "object",
+        "properties": {
+          "coverage_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the range every reading covers."
+          },
+          "coverage_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the range every reading covers."
+          },
+          "renderer_version": {
+            "type": "integer",
+            "description": "Core renderer version of every reading."
+          },
+          "renderer_settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesRenderer"
+              }
+            ],
+            "description": "Core settings of every reading."
+          },
+          "active_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Active revision, or null."
+          },
+          "sessions_read": {
+            "type": "integer",
+            "description": "Sessions requested."
+          },
+          "sessions_found": {
+            "type": "integer",
+            "description": "Sessions with a visible event in the range."
+          },
+          "sessions_changed": {
+            "type": "integer",
+            "description": "Sessions whose proposed reading differs."
+          },
+          "sessions_with_incomplete_coverage": {
+            "type": "integer",
+            "description": "Sessions whose readings cite different events, so part of them was not compared."
+          },
+          "generic_lines": {
+            "type": "integer",
+            "description": "Lines of all generic readings."
+          },
+          "proposed_lines": {
+            "type": "integer",
+            "description": "Lines of all proposed readings."
+          },
+          "rule_matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRuleCount"
+            },
+            "description": "Events that each rule renamed, over all sessions."
+          },
+          "unused_rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Rules that renamed no event."
+          },
+          "fallbacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesFallbackCount"
+            },
+            "description": "Events that kept the generic line, by reason."
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesSessionEvaluation"
+            },
+            "description": "Counts for each session, in request order."
+          }
+        },
+        "required": [
+          "active_revision",
+          "coverage_end",
+          "coverage_start",
+          "fallbacks",
+          "generic_lines",
+          "proposed_lines",
+          "renderer_settings",
+          "renderer_version",
+          "rule_matches",
+          "sessions",
+          "sessions_changed",
+          "sessions_found",
+          "sessions_read",
+          "sessions_with_incomplete_coverage",
+          "unused_rules"
+        ]
+      },
+      "ProjectRulesFallbackCount": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesFallbackEnum"
+              }
+            ],
+            "description": "Why events kept the generic line.\n\n* `no_rule_matched` - No rule matched\n* `property_missing` - Property missing\n* `ambiguous` - Ambiguous"
+          },
+          "events": {
+            "type": "integer",
+            "description": "Events with this reason."
+          }
+        },
+        "required": [
+          "events",
+          "reason"
+        ]
+      },
+      "ProjectRulesFallbackEnum": {
+        "enum": [
+          "no_rule_matched",
+          "property_missing",
+          "ambiguous"
+        ],
+        "type": "string",
+        "description": "* `no_rule_matched` - No rule matched\n* `property_missing` - Property missing\n* `ambiguous` - Ambiguous"
+      },
+      "ProjectRulesPreview": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "The session that was read."
+          },
+          "coverage_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the range every reading covers."
+          },
+          "coverage_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the range every reading covers."
+          },
+          "renderer_version": {
+            "type": "integer",
+            "description": "Core renderer version of every reading."
+          },
+          "renderer_settings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesRenderer"
+              }
+            ],
+            "description": "Core settings of every reading."
+          },
+          "active_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Revision of the active reading, or null when none is active."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionTextReadStatusEnum"
+              }
+            ],
+            "description": "`complete` or `partial`, as in session text.\n\n* `complete` - Complete\n* `partial` - Partial"
+          },
+          "proposed_text": {
+            "type": "string",
+            "description": "The proposed reading, as session text shows it, up to 32 KiB of whole lines."
+          },
+          "proposed_text_truncated": {
+            "type": "boolean",
+            "description": "Whether lines were dropped to fit the response."
+          },
+          "comparison": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesComparison"
+              }
+            ],
+            "description": "The readings aligned by event, with each change explained."
+          }
+        },
+        "required": [
+          "active_revision",
+          "comparison",
+          "coverage_end",
+          "coverage_start",
+          "proposed_text",
+          "proposed_text_truncated",
+          "renderer_settings",
+          "renderer_version",
+          "session_id",
+          "status"
+        ]
+      },
+      "ProjectRulesPreviewLine": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "description": "Line number in that reading."
+          },
+          "text": {
+            "type": "string",
+            "description": "The line without its number."
+          }
+        },
+        "required": [
+          "line",
+          "text"
+        ]
+      },
+      "ProjectRulesPreviewRequest": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "A saved revision to try instead of `rules`. Pass one of the two."
+          },
+          "session_id": {
+            "type": "string",
+            "description": "The `$session_id` of the session to read."
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the range, with `date_to`. Without both, a UUIDv7 session ID reads 24 hours from its start."
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the range, at most 24 hours after `date_from`."
+          },
+          "max_lines": {
+            "type": "integer",
+            "maximum": 500,
+            "minimum": 1,
+            "default": 200,
+            "description": "Most lines of each reading, between 1 and 500."
+          }
+        },
+        "required": [
+          "session_id"
+        ]
+      },
+      "ProjectRulesRenderer": {
+        "type": "object",
+        "properties": {
+          "compact_repeats": {
+            "type": "boolean",
+            "description": "Whether adjacent equivalent events share one line."
+          },
+          "repeat_max_gap_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Most seconds between run events."
+          }
+        },
+        "required": [
+          "compact_repeats",
+          "repeat_max_gap_seconds"
+        ]
+      },
+      "ProjectRulesRevision": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "Revision number, starting at 1 and increasing by 1 for each save."
+          },
+          "renderer_version": {
+            "type": "integer",
+            "description": "Core renderer version that the rules render on."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the revision changes, as its author described it."
+          },
+          "rule_count": {
+            "type": "integer",
+            "description": "Number of rules in the revision."
+          },
+          "created_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesAuthor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who saved the revision."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the revision was saved."
+          },
+          "rules": {
+            "description": "The rules of the revision, in the form that previews and saves accept."
+          }
+        },
+        "required": [
+          "created_at",
+          "created_by",
+          "description",
+          "number",
+          "renderer_version",
+          "rule_count",
+          "rules"
+        ]
+      },
+      "ProjectRulesRevisionSummary": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "Revision number, starting at 1 and increasing by 1 for each save."
+          },
+          "renderer_version": {
+            "type": "integer",
+            "description": "Core renderer version that the rules render on."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the revision changes, as its author described it."
+          },
+          "rule_count": {
+            "type": "integer",
+            "description": "Number of rules in the revision."
+          },
+          "created_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesAuthor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who saved the revision."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the revision was saved."
+          }
+        },
+        "required": [
+          "created_at",
+          "created_by",
+          "description",
+          "number",
+          "renderer_version",
+          "rule_count"
+        ]
+      },
+      "ProjectRulesRollbackRequest": {
+        "type": "object",
+        "properties": {
+          "expected_active_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "The revision that is active now, from the project rules state, or null when the project reads generic text. The write fails with 409 when another change happened since, so read the state again and retry."
+          }
+        },
+        "required": [
+          "expected_active_revision"
+        ]
+      },
+      "ProjectRulesSaveRequest": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
+          },
+          "base_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The latest revision that the rules build on, from `latest_revision` in the state, or 0 for the first. The save fails with 409 when a newer revision exists, so read the state again and merge."
+          },
+          "description": {
+            "type": "string",
+            "default": "",
+            "description": "What the revision changes.",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "base_revision",
+          "rules"
+        ]
+      },
+      "ProjectRulesSessionEvaluation": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "The session."
+          },
+          "found": {
+            "type": "boolean",
+            "description": "Whether a visible event of the session is in the range."
+          },
+          "comparison": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRulesComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Counts for this session, without text."
+          }
+        },
+        "required": [
+          "comparison",
+          "found",
+          "session_id"
+        ]
+      },
+      "ProjectRulesState": {
+        "type": "object",
+        "properties": {
+          "latest_revision": {
+            "type": "integer",
+            "description": "Number of the latest saved revision, or 0 when none exists. Pass it as `base_revision` to save."
+          },
+          "active_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Revision that `project_rules=active` readings use, or null when the project reads generic text."
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesRevisionSummary"
+            },
+            "description": "The 50 latest revisions, newest first."
+          },
+          "activations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRulesActivation"
+            },
+            "description": "The 50 latest activations and rollbacks, newest first."
+          }
+        },
+        "required": [
+          "activations",
+          "active_revision",
+          "latest_revision",
+          "revisions"
+        ]
+      },
       "ProjectSecretAPIKey": {
         "type": "object",
         "properties": {
@@ -413395,7 +415271,7 @@
           "priority": {
             "type": "number",
             "format": "double",
-            "description": "Rank score from complexity, the people who built or viewed the measures, and how many measures the proposal merges. A higher score ranks first."
+            "description": "Usage score: 2 for each time the query was written and 1 for each person who only viewed it. Metrics that several people built rank first, then the higher score."
           }
         },
         "required": [
@@ -449612,13 +451488,14 @@
           "get_it_merged",
           "make_it_green",
           "resolve_conflicts",
+          "fix_review_blockers",
           "implement",
           "suggested_prompt",
           "recommended_action",
           "ask"
         ],
         "type": "string",
-        "description": "* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `recommended_action` - Recommended action\n* `ask` - Ask"
+        "description": "* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `fix_review_blockers` - Fix review blockers\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `recommended_action` - Recommended action\n* `ask` - Ask"
       },
       "Repositories": {
         "type": "object",
@@ -477444,6 +479321,13 @@
               }
             ],
             "description": "The limits that apply to every request."
+          },
+          "project_rules_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Revision of the project rules used by the renderer, or null for a generic reading."
           }
         },
         "required": [
@@ -477459,6 +479343,7 @@
           "limits",
           "line_count",
           "lines",
+          "project_rules_revision",
           "property_policy_version",
           "provisional",
           "renderer_settings",
@@ -483584,7 +485469,7 @@
                 "$ref": "#/components/schemas/ReportTaskActionKindEnum"
               }
             ],
-            "description": "The action. `get_it_merged` fixes CI on the report's open, approved pull request and merges it. `make_it_green` fixes failing CI and resolves merge conflicts on the report's open pull request, and stops without merging it. `resolve_conflicts` updates the report's open pull request from its base branch, resolves the conflicts, pushes, and stops without merging it or fixing unrelated CI. `implement` starts the run the inbox's Implement button starts: it claims the report, implements the fix, and opens a pull request that is attached to the report. `recommended_action` runs the action the report recommends: a `pull_request` action starts the `implement` run, and any other kind starts a run that carries the action out. `suggested_prompt` sends one of the prompts the report suggests.\n\n* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `recommended_action` - Recommended action\n* `ask` - Ask"
+            "description": "The action. `get_it_merged` fixes CI on the report's open, approved pull request and merges it. `make_it_green` fixes failing CI and resolves merge conflicts on the report's open pull request, and stops without merging it. `resolve_conflicts` updates the report's open pull request from its base branch, resolves the conflicts, pushes, and stops without merging it or fixing unrelated CI. `fix_review_blockers` fixes the outstanding review blockers on the report's open pull request, pushes the fixes, replies to the reviewers with links to the commits, and stops without approving or merging it. `implement` starts the run the inbox's Implement button starts: it claims the report, implements the fix, and opens a pull request that is attached to the report. `recommended_action` runs the action the report recommends: a `pull_request` action starts the `implement` run, and any other kind starts a run that carries the action out. `suggested_prompt` sends one of the prompts the report suggests.\n\n* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `fix_review_blockers` - Fix review blockers\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `recommended_action` - Recommended action\n* `ask` - Ask"
           },
           "available": {
             "type": "boolean",
@@ -483680,7 +485565,7 @@
                 "$ref": "#/components/schemas/ReportTaskActionKindEnum"
               }
             ],
-            "description": "The action to run. Use a value from the actions list, or `ask` to send your own `message`.\n\n* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `recommended_action` - Recommended action\n* `ask` - Ask"
+            "description": "The action to run. Use a value from the actions list, or `ask` to send your own `message`.\n\n* `get_it_merged` - Get it merged\n* `make_it_green` - Make it green\n* `resolve_conflicts` - Resolve conflicts\n* `fix_review_blockers` - Fix review blockers\n* `implement` - Implement\n* `suggested_prompt` - Suggested prompt\n* `recommended_action` - Recommended action\n* `ask` - Ask"
           },
           "suggested_prompt_index": {
             "type": "integer",
@@ -483689,7 +485574,7 @@
           },
           "message": {
             "type": "string",
-            "description": "Your own request for the run. Required for `ask`, where it is the question or the work you want done on the report. Optional for `get_it_merged`, `make_it_green`, and `resolve_conflicts`, where it replaces the action's fixed request and keeps its instructions and gates: pass it when you know something the report does not, such as a merge order, a failure that is already on the base branch, or an expected conflict. Optional for `implement`, where it is added to the prompt as extra instructions. Not accepted for `suggested_prompt` or `recommended_action`.",
+            "description": "Your own request for the run. Required for `ask`, where it is the question or the work you want done on the report. Optional for `get_it_merged`, `make_it_green`, `resolve_conflicts`, and `fix_review_blockers`, where it replaces the action's fixed request and keeps its instructions and gates: pass it when you know something the report does not, such as a merge order, a failure that is already on the base branch, or an expected conflict. Optional for `implement`, where it is added to the prompt as extra instructions. Not accepted for `suggested_prompt` or `recommended_action`.",
             "maxLength": 2000
           },
           "repository": {
@@ -496083,7 +497968,7 @@
           "priority": {
             "type": "number",
             "format": "double",
-            "description": "Rank score from complexity and the people who built or viewed the measures. A higher score ranks first. 0 on scans before the score existed."
+            "description": "Usage score: 2 for each time the query was written and 1 for each person who only viewed it. Metrics that several people built rank first, then the higher score. 0 on scans before the score existed."
           }
         },
         "required": [
@@ -530142,7 +532027,7 @@
               "null"
             ],
             "additionalProperties": true,
-            "description": "What accepting this suggestion created. Null until accepted."
+            "description": "What accepting this suggestion created. Null until accepted, and for a metric that is deleted or that you cannot read."
           },
           "reviewed_by": {
             "oneOf": [
@@ -530172,7 +532057,7 @@
                 "$ref": "#/components/schemas/WarehouseSuggestionKindEnum"
               }
             ],
-            "description": "What the suggestion proposes: certify, deprecate, materialize or unmaterialize the subject. unmaterialize turns a rarely read materialized view back into a plain view computed on read.\n\n* `certify` - Certify\n* `deprecate` - Deprecate\n* `materialize` - Materialize\n* `unmaterialize` - Unmaterialize"
+            "description": "What the suggestion proposes: certify, deprecate, materialize or unmaterialize the subject, or create_metric to create a metric from a draft. unmaterialize turns a rarely read materialized view back into a plain view computed on read.\n\n* `certify` - Certify\n* `deprecate` - Deprecate\n* `materialize` - Materialize\n* `unmaterialize` - Unmaterialize\n* `create_metric` - Create metric"
           },
           "subject_kind": {
             "allOf": [
@@ -530180,7 +532065,7 @@
                 "$ref": "#/components/schemas/WarehouseSuggestionSubjectKindEnum"
               }
             ],
-            "description": "Whether the subject is a saved query (view) or a warehouse table.\n\n* `saved_query` - Saved query\n* `table` - Table"
+            "description": "Whether the subject is a saved query (view), a warehouse table or a metric draft.\n\n* `saved_query` - Saved query\n* `table` - Table\n* `metric_draft` - Metric draft"
           },
           "status": {
             "allOf": [
@@ -530202,7 +532087,7 @@
             ]
           },
           "asset_outcome": {
-            "description": "What happened to the asset an accepted suggestion created.\n\n* `live` - Live\n* `deleted` - Deleted\n* `unused` - Unused",
+            "description": "What happened to the asset an accepted suggestion created. Null for a metric that is deleted or that you cannot read.\n\n* `live` - Live\n* `deleted` - Deleted\n* `unused` - Unused",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/WarehouseSuggestionAssetOutcomeEnum"
@@ -530220,7 +532105,7 @@
           "subject_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Id of the view or table the suggestion is about."
+            "description": "Id of the view, table or metric draft the suggestion is about."
           },
           "payload_version": {
             "type": "integer",
@@ -530239,7 +532124,7 @@
           "last_seen_at": {
             "type": "string",
             "format": "date-time",
-            "description": "When the daily job last found evidence for this suggestion."
+            "description": "When a run last found evidence for this suggestion: a weekly run for a metric, a daily run otherwise."
           },
           "surfaced_at": {
             "type": [
@@ -530347,6 +532232,18 @@
           "subject_name"
         ]
       },
+      "WarehouseSuggestionCreateMetricPayload": {
+        "type": "object",
+        "properties": {
+          "subject_name": {
+            "type": "string",
+            "description": "Drafted name of the metric to create."
+          }
+        },
+        "required": [
+          "subject_name"
+        ]
+      },
       "WarehouseSuggestionDeprecatePayload": {
         "type": "object",
         "properties": {
@@ -530421,6 +532318,14 @@
             "type": "string",
             "format": "date-time",
             "description": "When any query last read the subject, including queries PostHog ran on its own."
+          },
+          "people": {
+            "type": "integer",
+            "description": "For a metric: the distinct people who wrote a query for it."
+          },
+          "built": {
+            "type": "integer",
+            "description": "For a metric: how often a person or an agent wrote a query for it, saved charts included."
           }
         }
       },
@@ -530429,10 +532334,11 @@
           "certify",
           "deprecate",
           "materialize",
-          "unmaterialize"
+          "unmaterialize",
+          "create_metric"
         ],
         "type": "string",
-        "description": "* `certify` - Certify\n* `deprecate` - Deprecate\n* `materialize` - Materialize\n* `unmaterialize` - Unmaterialize"
+        "description": "* `certify` - Certify\n* `deprecate` - Deprecate\n* `materialize` - Materialize\n* `unmaterialize` - Unmaterialize\n* `create_metric` - Create metric"
       },
       "WarehouseSuggestionMainSavingEnum": {
         "enum": [
@@ -530647,6 +532553,9 @@
             "$ref": "#/components/schemas/WarehouseSuggestionDeprecatePayload"
           },
           {
+            "$ref": "#/components/schemas/WarehouseSuggestionCreateMetricPayload"
+          },
+          {
             "$ref": "#/components/schemas/WarehouseSuggestionMaterializePayload"
           },
           {
@@ -530835,6 +532744,10 @@
           "can_show_more": {
             "type": "boolean",
             "description": "Whether a surface_more call would show at least one waiting suggestion now. False while the open limits are full."
+          },
+          "tracks_metrics": {
+            "type": "boolean",
+            "description": "Whether this project tracks its suggested metrics as suggestions, open or decided. False when you can read none of the suggested metrics."
           }
         },
         "required": [
@@ -530844,6 +532757,7 @@
           "enabled",
           "paused_reason",
           "refreshed_at",
+          "tracks_metrics",
           "waiting",
           "window_days"
         ]
@@ -530862,10 +532776,11 @@
       "WarehouseSuggestionSubjectKindEnum": {
         "enum": [
           "saved_query",
-          "table"
+          "table",
+          "metric_draft"
         ],
         "type": "string",
-        "description": "* `saved_query` - Saved query\n* `table` - Table"
+        "description": "* `saved_query` - Saved query\n* `table` - Table\n* `metric_draft` - Metric draft"
       },
       "WarehouseSuggestionSurfaceEnum": {
         "enum": [
@@ -557956,6 +559871,9 @@
       "name": "advanced_activity_logs"
     },
     {
+      "name": "aeo_actions"
+    },
+    {
       "name": "aeo_brands"
     },
     {
@@ -558313,6 +560231,9 @@
       "name": "marketing_analytics"
     },
     {
+      "name": "marketing_analytics_conversions"
+    },
+    {
       "name": "marketing_analytics_recommendation_resolutions"
     },
     {
@@ -558485,6 +560406,9 @@
     },
     {
       "name": "service_accounts"
+    },
+    {
+      "name": "session_project_rules"
     },
     {
       "name": "session_recording_playlists"
@@ -558697,6 +560621,7 @@
         "activity_log",
         "activity_logs",
         "advanced_activity_logs",
+        "aeo_actions",
         "aeo_brands",
         "aeo_engines",
         "aeo_keywords",
@@ -558816,6 +560741,7 @@
         "managed_viewsets",
         "managed_warehouse_console",
         "marketing_analytics",
+        "marketing_analytics_conversions",
         "marketing_analytics_recommendation_resolutions",
         "max",
         "max_tools",
@@ -558874,6 +560800,7 @@
         "sdk_health",
         "secret_requests",
         "service_accounts",
+        "session_project_rules",
         "session_recording_playlists",
         "session_recordings",
         "sessions",
