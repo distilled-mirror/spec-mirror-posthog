@@ -76337,7 +76337,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "evaluation:read"
+              "evaluation:read",
+              "llm_analytics:read"
             ]
           }
         ],
@@ -76396,7 +76397,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "evaluation:read"
+              "evaluation:read",
+              "llm_analytics:read"
             ]
           }
         ],
@@ -76452,7 +76454,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "evaluation:write"
+              "evaluation:write",
+              "llm_analytics:read"
             ]
           }
         ],
@@ -90529,7 +90532,8 @@
         "security": [
           {
             "PersonalAPIKeyAuth": [
-              "batch_export:write"
+              "batch_export:write",
+              "query:read"
             ]
           }
         ],
@@ -152770,6 +152774,140 @@
         ]
       }
     },
+    "/api/projects/{project_id}/signals/scout/runs/{run_id}/trajectory/": {
+      "get": {
+        "operationId": "signals_scout_runs_trajectory",
+        "description": "Read one run, excluding resumed parents. Filters preserve the original step numbers. Pass next_cursor with the same filters for the next page. Previews and target aliases are withheld unless analytics access is verified for the entire resume chain.",
+        "summary": "Read a scout run's tool calls",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Continue after this step with the same filters."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "discovery",
+                "read",
+                "write",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `discovery` - Discovery\n* `read` - Read\n* `write` - Write\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID of the `SignalScoutRun` bridge row.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "completed",
+                "failed",
+                "no_end"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `completed` - Completed\n* `failed` - Failed\n* `no_end` - No End"
+          },
+          {
+            "in": "query",
+            "name": "step",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "schema": {
+              "type": "string",
+              "maxLength": 20,
+              "pattern": "^T[1-9][0-9]*$",
+              "minLength": 1
+            },
+            "description": "Run-local target alias, such as T1."
+          },
+          {
+            "in": "query",
+            "name": "tool",
+            "schema": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            }
+          }
+        ],
+        "tags": [
+          "signals"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "signal_scout:read",
+              "task:read"
+            ]
+          },
+          {
+            "PersonalAPIKeyAuth": [
+              "signal_scout:read",
+              "task:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoutTrajectoryPage"
+                }
+              }
+            },
+            "description": "Calls in start order and coverage of the whole log."
+          },
+          "404": {
+            "description": "Run unavailable or not visible to the caller."
+          }
+        },
+        "x-product": [
+          "signals"
+        ]
+      }
+    },
     "/api/projects/{project_id}/signals/scout/runs/emissions/batch/": {
       "post": {
         "operationId": "signals_scout_runs_emissions_batch",
@@ -175656,6 +175794,16 @@
         "responses": {
           "204": {
             "description": "No response body"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayVisionError"
+                }
+              }
+            },
+            "description": "The scanner still has pending or running scans."
           }
         },
         "x-product": [
@@ -213925,6 +214073,62 @@
             "description": "When the linked feature flag is still enabled, also disable and archive it along with the experiment. Has no effect if the flag is already disabled (it is archived either way)."
           }
         }
+      },
+      "ArgumentPreview": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ValueTypeEnum"
+              }
+            ],
+            "title": "Value Type"
+          },
+          "original_chars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Chars"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "withheld": {
+            "title": "Withheld",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "name",
+          "value_type",
+          "original_chars",
+          "truncated",
+          "withheld",
+          "text"
+        ],
+        "title": "ArgumentPreview",
+        "type": "object"
       },
       "ArrayPropertyFilter": {
         "type": "object",
@@ -297755,6 +297959,10 @@
             "type": "string",
             "format": "uuid",
             "description": "ID of the created external data source."
+          },
+          "login_warning": {
+            "type": "string",
+            "description": "A concern about the login that the source uses, such as a superuser role, and what to do about it. Only present when there is one. Show it to the user."
           }
         },
         "required": [
@@ -324366,6 +324574,14 @@
           "file",
           "file_format"
         ]
+      },
+      "InputStateEnum": {
+        "enum": [
+          "parsed",
+          "malformed",
+          "missing"
+        ],
+        "type": "string"
       },
       "InputsItem": {
         "type": "object",
@@ -373623,6 +373839,83 @@
           "version"
         ]
       },
+      "OutputFacts": {
+        "description": "What a step keeps about its output. `None` means the fact is unknown, not that it is zero or absent.",
+        "properties": {
+          "format": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutputFactsFormatEnum"
+              }
+            ],
+            "title": "Format"
+          },
+          "chars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Chars"
+          },
+          "error_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error Class"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rows"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Columns"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "OutputFacts",
+        "type": "object"
+      },
+      "OutputFactsFormatEnum": {
+        "enum": [
+          "absent",
+          "text",
+          "json"
+        ],
+        "type": "string"
+      },
       "OutputTypeEnum": {
         "enum": [
           "boolean",
@@ -397920,6 +398213,17 @@
           "is_default": {
             "type": "boolean",
             "readOnly": true
+          },
+          "organization_access_level": {
+            "description": "Set to 8 to grant organization admin access to role members, or null to remove the grant.\n\n* `8` - administrator",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RoleOrganizationAccessLevelEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
           }
         }
       },
@@ -404954,7 +405258,7 @@
           "delete_recordings": {
             "type": "boolean",
             "default": false,
-            "description": "If true, queue deletion of all recordings associated with these persons."
+            "description": "If true, queue deletion of all recordings associated with these persons. Requires editor access to session replay, and the session_recording:write scope when using an API key."
           },
           "keep_person": {
             "type": "boolean",
@@ -412938,7 +413242,7 @@
           },
           "events": {
             "type": "integer",
-            "description": "Events that the rule renamed."
+            "description": "Events that the rule renamed or hid."
           }
         },
         "required": [
@@ -413098,15 +413402,31 @@
           "changed": {
             "type": "boolean",
             "description": "Whether the proposed lines differ from the generic or active ones."
+          },
+          "active_hidden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Events of this segment that the active rules hid, in time order."
+          },
+          "proposed_hidden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Events of this segment that the proposed rules hid, in time order."
           }
         },
         "required": [
           "active",
+          "active_hidden",
           "changed",
           "event_uuids",
           "fallbacks",
           "generic",
           "proposed",
+          "proposed_hidden",
           "rules"
         ]
       },
@@ -413153,14 +413473,14 @@
             "items": {
               "$ref": "#/components/schemas/ProjectRuleCount"
             },
-            "description": "Events that each rule renamed, in rule order."
+            "description": "Events that each rule renamed or hid, in rule order."
           },
           "unused_rules": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Rules that renamed no event."
+            "description": "Rules that renamed or hid no event."
           },
           "fallbacks": {
             "type": "array",
@@ -413168,6 +413488,17 @@
               "$ref": "#/components/schemas/ProjectRulesFallbackCount"
             },
             "description": "Events that kept the generic line, by reason."
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRuleCount"
+            },
+            "description": "Compared events that each ignore rule hid, in rule order. Not a limit."
+          },
+          "all_hidden": {
+            "type": "boolean",
+            "description": "The proposed rules hid every event of the session in the range, so the proposed text has no lines."
           },
           "changes": {
             "type": "array",
@@ -413183,12 +413514,14 @@
         },
         "required": [
           "active_lines",
+          "all_hidden",
           "changed_segments",
           "changes",
           "changes_truncated",
           "coverage",
           "fallbacks",
           "generic_lines",
+          "hidden",
           "proposed_lines",
           "rule_matches",
           "unused_rules"
@@ -413199,11 +413532,11 @@
         "properties": {
           "complete": {
             "type": "boolean",
-            "description": "Every reading cites the same events in the same order. False when a line or event limit cut one."
+            "description": "Every reading cites or hides the same events in the same order. False when a line or event limit cut one. Hidden events never make it false."
           },
           "compared_events": {
             "type": "integer",
-            "description": "Leading events that every reading cites and that align."
+            "description": "Leading events that every reading cites or hides and that align."
           },
           "generic_events": {
             "type": "integer",
@@ -413214,26 +413547,39 @@
               "integer",
               "null"
             ],
-            "description": "Events that the active reading cites, or null when none is active."
+            "description": "Events that the active reading cites or hides, or null when none is active."
           },
           "proposed_events": {
             "type": "integer",
-            "description": "Events that the proposed reading cites."
+            "description": "Events that the proposed reading cites or hides."
+          },
+          "active_hidden_events": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Events that the active rules hid, or null when none is active."
+          },
+          "proposed_hidden_events": {
+            "type": "integer",
+            "description": "Events that the proposed rules hid."
           }
         },
         "required": [
           "active_events",
+          "active_hidden_events",
           "compared_events",
           "complete",
           "generic_events",
-          "proposed_events"
+          "proposed_events",
+          "proposed_hidden_events"
         ]
       },
       "ProjectRulesEvaluateRequest": {
         "type": "object",
         "properties": {
           "rules": {
-            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
+            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. A rule with `\"action\": \"ignore\"` and no `label` or `show` hides the custom events it matches from the text, and the lines, gaps and tabs are laid out between the events that stay. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
           },
           "revision": {
             "type": "integer",
@@ -413334,14 +413680,14 @@
             "items": {
               "$ref": "#/components/schemas/ProjectRuleCount"
             },
-            "description": "Events that each rule renamed, over all sessions."
+            "description": "Events that each rule renamed or hid, over all sessions."
           },
           "unused_rules": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Rules that renamed no event."
+            "description": "Rules that renamed or hid no event."
           },
           "fallbacks": {
             "type": "array",
@@ -413349,6 +413695,17 @@
               "$ref": "#/components/schemas/ProjectRulesFallbackCount"
             },
             "description": "Events that kept the generic line, by reason."
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRuleCount"
+            },
+            "description": "Compared events that each ignore rule hid, over all sessions. Not a limit."
+          },
+          "sessions_all_hidden": {
+            "type": "integer",
+            "description": "Sessions whose proposed reading hid every event, so it has no lines."
           },
           "sessions": {
             "type": "array",
@@ -413364,11 +413721,13 @@
           "coverage_start",
           "fallbacks",
           "generic_lines",
+          "hidden",
           "proposed_lines",
           "renderer_settings",
           "renderer_version",
           "rule_matches",
           "sessions",
+          "sessions_all_hidden",
           "sessions_changed",
           "sessions_found",
           "sessions_read",
@@ -413501,7 +413860,7 @@
         "type": "object",
         "properties": {
           "rules": {
-            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
+            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. A rule with `\"action\": \"ignore\"` and no `label` or `show` hides the custom events it matches from the text, and the lines, gaps and tabs are laid out between the events that stay. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
           },
           "revision": {
             "type": "integer",
@@ -413668,7 +414027,7 @@
         "type": "object",
         "properties": {
           "rules": {
-            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
+            "description": "Project rules as a JSON object: `version` (1), `match_properties` (event property names that conditions may read, at most 20), `display_properties` (property names that rules may show, at most 10) and `rules` (1 to 50). Each rule has an `id` (lowercase letters, digits and `-`), an exact `event` name (a custom event or a retained system event such as `$pageview` or `$autocapture`), a `label` of plain words that replaces the action of the line, an optional `show` list of up to 3 `display_properties`, and an optional `when` condition. A condition is `{all: [...]}` or `{any: [...]}` (up to 3 levels and 20 conditions per rule), `{property, equals}`, `{property, in: [...]}`, `{property, is_set}`, `{path}` or `{path_prefix}` (the path without query or fragment), and for `$autocapture` only `{control_tag}` or `{control_attribute, equals}`. Values are strings, integers or booleans and compare as text. An event that more than one rule matches keeps its generic line. A rule with `\"action\": \"ignore\"` and no `label` or `show` hides the custom events it matches from the text, and the lines, gaps and tabs are laid out between the events that stay. Example: `{\"version\": 1, \"match_properties\": [\"stage\"], \"rules\": [{\"id\": \"export-requested\", \"event\": \"export\", \"when\": {\"property\": \"stage\", \"equals\": \"requested\"}, \"label\": \"Requested export\"}]}`."
           },
           "base_revision": {
             "type": "integer",
@@ -415265,8 +415624,9 @@
             "description": "Agent use, or null when no agent ran it."
           },
           "complexity": {
-            "type": "integer",
-            "description": "How hard the query is to write by hand: 1 low, 2 medium, 3 high, 0 when it does not parse."
+            "type": "number",
+            "format": "double",
+            "description": "Points for what the query computes beyond a basic count. Filters, aggregations of a value, calculations, joins and the project's own tables add points. A count of one built-in event has 0."
           },
           "priority": {
             "type": "number",
@@ -463694,6 +464054,17 @@
           "is_default": {
             "type": "boolean",
             "readOnly": true
+          },
+          "organization_access_level": {
+            "description": "Set to 8 to grant organization admin access to role members, or null to remove the grant.\n\n* `8` - administrator",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RoleOrganizationAccessLevelEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
           }
         },
         "required": [
@@ -463867,6 +464238,13 @@
           "user",
           "user_uuid"
         ]
+      },
+      "RoleOrganizationAccessLevelEnum": {
+        "enum": [
+          8
+        ],
+        "type": "integer",
+        "description": "* `8` - administrator"
       },
       "RoleTicketAssigneeRequest": {
         "type": "object",
@@ -471835,6 +472213,273 @@
           "tools"
         ]
       },
+      "ScoutTrajectoryKind": {
+        "enum": [
+          "discovery",
+          "read",
+          "write",
+          "other"
+        ],
+        "title": "ScoutTrajectoryKind",
+        "type": "string"
+      },
+      "ScoutTrajectoryPage": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "classification_source": {
+            "const": "unverified_log",
+            "default": "unverified_log",
+            "description": "Tool and kind filters use reported log entries. Dispatch is unverified.",
+            "title": "Classification Source",
+            "type": "string"
+          },
+          "coverage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScoutTrajectoryPageCoverageEnum"
+              }
+            ],
+            "title": "Coverage"
+          },
+          "gap_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Gap Counts",
+            "type": "object"
+          },
+          "total_steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Steps"
+          },
+          "previews_available": {
+            "title": "Previews Available",
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutTrajectoryRow"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "version",
+          "coverage",
+          "gap_counts",
+          "total_steps",
+          "previews_available",
+          "steps",
+          "next_cursor"
+        ],
+        "title": "ScoutTrajectoryPage",
+        "type": "object"
+      },
+      "ScoutTrajectoryPageCoverageEnum": {
+        "enum": [
+          "missing",
+          "oversized",
+          "partial",
+          "complete"
+        ],
+        "type": "string"
+      },
+      "ScoutTrajectoryPreview": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/ArgumentPreview"
+            },
+            "title": "Arguments",
+            "type": "array"
+          },
+          "arguments_omitted": {
+            "title": "Arguments Omitted",
+            "type": "integer"
+          },
+          "output": {
+            "$ref": "#/components/schemas/OutputFacts"
+          },
+          "input_alias": {
+            "title": "Input Alias",
+            "type": "string"
+          },
+          "previous_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Step"
+          }
+        },
+        "required": [
+          "title",
+          "intent",
+          "arguments",
+          "arguments_omitted",
+          "output",
+          "input_alias",
+          "previous_step"
+        ],
+        "title": "ScoutTrajectoryPreview",
+        "type": "object"
+      },
+      "ScoutTrajectoryRow": {
+        "properties": {
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "parent_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Step"
+          },
+          "start_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ms"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ScoutTrajectoryKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScoutTrajectoryStatus"
+          },
+          "input_state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InputStateEnum"
+              }
+            ],
+            "title": "Input State"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoutTrajectoryPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "parent_step",
+          "start_ms",
+          "duration_ms",
+          "tool",
+          "kind",
+          "status",
+          "input_state",
+          "target",
+          "preview"
+        ],
+        "title": "ScoutTrajectoryRow",
+        "type": "object"
+      },
+      "ScoutTrajectoryStatus": {
+        "enum": [
+          "completed",
+          "failed",
+          "no_end"
+        ],
+        "title": "ScoutTrajectoryStatus",
+        "type": "string"
+      },
       "ScoutTrialComparison": {
         "type": "object",
         "properties": {
@@ -479235,7 +479880,7 @@
             "items": {
               "$ref": "#/components/schemas/SessionTextReadLimitEnum"
             },
-            "description": "Why the text is partial: `line_limit` (more lines than `max_lines`), `event_limit` (a compacted read its most events for `max_lines`), `starts_before_range` and `continues_after_range` (the session has events outside the range), `response_size` (lines dropped to fit `bounds.max_text_bytes`)."
+            "description": "Why the text is partial: `line_limit` (more lines than `max_lines`), `event_limit` (a compacted read, or one with ignore rules, used its most events for `max_lines`), `starts_before_range` and `continues_after_range` (the session has events outside the range), `response_size` (lines dropped to fit `bounds.max_text_bytes`)."
           },
           "provisional": {
             "type": "boolean",
@@ -479328,6 +479973,10 @@
               "null"
             ],
             "description": "Revision of the project rules used by the renderer, or null for a generic reading."
+          },
+          "hidden_event_count": {
+            "type": "integer",
+            "description": "Events of `event_count` that ignore rules of the project rules hid on purpose. No line shows them, and they never make the text `partial`. Always 0 for a generic reading."
           }
         },
         "required": [
@@ -479339,6 +479988,7 @@
           "events_after",
           "events_before",
           "first_seen",
+          "hidden_event_count",
           "last_seen",
           "limits",
           "line_count",
@@ -494243,6 +494893,10 @@
               }
             ],
             "description": "Outcome of automatic webhook registration. Only present for sources that support webhooks (e.g. Stripe) and have webhook-capable tables."
+          },
+          "login_warning": {
+            "type": "string",
+            "description": "A concern about the login that the source uses, such as a superuser role, and what to do about it. Only present when there is one. Show it to the user."
           }
         },
         "required": [
@@ -497962,8 +498616,9 @@
             "description": "Agent use, or null when no agent use was counted."
           },
           "complexity": {
-            "type": "integer",
-            "description": "How hard the query is to write by hand: 1 low, 2 medium, 3 high, 0 when it does not parse."
+            "type": "number",
+            "format": "double",
+            "description": "Points for what the query computes beyond a basic count. Filters, aggregations of a value, calculations, joins and the project's own tables add points. A count of one built-in event has 0."
           },
           "priority": {
             "type": "number",
@@ -510107,6 +510762,29 @@
           null
         ],
         "title": "TextMatching"
+      },
+      "TextPreview": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "original_chars": {
+            "title": "Original Chars",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "original_chars",
+          "truncated"
+        ],
+        "title": "TextPreview",
+        "type": "object"
       },
       "TextReprMetadata": {
         "type": "object",
@@ -528367,6 +529045,18 @@
           "hide"
         ],
         "title": "ValueLabels",
+        "type": "string"
+      },
+      "ValueTypeEnum": {
+        "enum": [
+          "string",
+          "integer",
+          "number",
+          "boolean",
+          "null",
+          "object",
+          "array"
+        ],
         "type": "string"
       },
       "VariantAnalysisDifference": {
