@@ -90622,6 +90622,15 @@
           },
           {
             "in": "query",
+            "name": "recents_only",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "List only the entries in the person's recents, newest first: the ones they opened and did not remove. Combines with type and tags, and ignores parent, path and ref."
+          },
+          {
+            "in": "query",
             "name": "ref",
             "schema": {
               "type": "string"
@@ -91423,6 +91432,94 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/FileSystemMostViewed"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "x-product": [
+          "core"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/file_system/remove_from_recents/": {
+      "post": {
+        "operationId": "file_system_remove_from_recents_create",
+        "description": "Hide an item from the current person's recents until they open it again.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "file_system"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSystemRemoveFromRecents"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSystemRemoveFromRecents"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSystemRemoveFromRecents"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "file_system:write"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        },
+        "x-product": [
+          "core"
+        ]
+      }
+    },
+    "/api/projects/{project_id}/file_system/removed_from_recents/": {
+      "get": {
+        "operationId": "file_system_removed_from_recents_list",
+        "description": "List the items the current person removed from their recents and has not opened since, latest removal first.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProjectIdPath"
+          }
+        ],
+        "tags": [
+          "file_system"
+        ],
+        "security": [
+          {
+            "PersonalAPIKeyAuth": [
+              "file_system:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FileSystemRemovedRecent"
                   }
                 }
               }
@@ -152777,7 +152874,7 @@
     "/api/projects/{project_id}/signals/scout/runs/{run_id}/trajectory/": {
       "get": {
         "operationId": "signals_scout_runs_trajectory",
-        "description": "Read one run, excluding resumed parents. Filters preserve the original step numbers. Pass next_cursor with the same filters for the next page. Previews and target aliases are withheld unless analytics access is verified for the entire resume chain.",
+        "description": "Read one run, excluding resumed parents. Filters preserve the original step numbers. Pass next_cursor with the same filters for the next page. Previews and target aliases use the same permissions as the task log for this run (scope=run).",
         "summary": "Read a scout run's tool calls",
         "parameters": [
           {
@@ -303420,6 +303517,48 @@
         },
         "required": [
           "count",
+          "type"
+        ]
+      },
+      "FileSystemRemoveFromRecents": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The item's file system type, such as `dashboard`.",
+            "maxLength": 150
+          },
+          "ref": {
+            "type": "string",
+            "description": "The item's id, as its file system entry holds it.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "ref",
+          "type"
+        ]
+      },
+      "FileSystemRemovedRecent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The item's file system type, such as `dashboard`."
+          },
+          "ref": {
+            "type": "string",
+            "description": "The item's id, as its file system entry holds it."
+          },
+          "removed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the person removed the item from their recents."
+          }
+        },
+        "required": [
+          "ref",
+          "removed_at",
           "type"
         ]
       },
@@ -472420,6 +472559,18 @@
             ],
             "title": "Tool"
           },
+          "verb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reported PostHog exec verb for a named tool: info, schema or call.",
+            "title": "Verb"
+          },
           "kind": {
             "$ref": "#/components/schemas/ScoutTrajectoryKind"
           },
@@ -472462,6 +472613,7 @@
           "start_ms",
           "duration_ms",
           "tool",
+          "verb",
           "kind",
           "status",
           "input_state",
